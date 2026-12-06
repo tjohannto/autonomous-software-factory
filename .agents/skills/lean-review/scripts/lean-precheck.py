@@ -43,7 +43,9 @@ DEF_RES = [
 
 
 def git(*args):
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+    # errors="replace": legacy sources may not be UTF-8 (e.g. ISO-8859-1)
+    return subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", check=True).stdout
 
 
 def load_profile(path):
@@ -77,6 +79,18 @@ def symbol(line):
         if m and m.group(1) not in KEYWORDS:
             return m.group(1)
     return None
+
+
+def symbols(lines):
+    """Definitions in lines, skipping overrides: framework callbacks are not new helpers."""
+    names, prev = [], ""
+    for line in lines:
+        name = symbol(line)
+        if name and not prev.startswith("@Override"):
+            names.append(name)
+        if line.strip():
+            prev = line.strip()
+    return names
 
 
 def tokens(name):
@@ -140,7 +154,7 @@ def inventory(cfg, changed, limit):
             text = Path(path).read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        names = sorted({s for s in map(symbol, text.splitlines()) if s})
+        names = sorted(set(symbols(text.splitlines())))
         if names:
             found[path] = names
         if sum(len(v) for v in found.values()) >= limit:
@@ -185,9 +199,7 @@ def main():
                     comment_lines += 1
                     if "@example" in line:
                         examples += 1
-                name = symbol(line)
-                if name:
-                    new_symbols.append((name, path))
+            new_symbols += [(name, path) for name in symbols(f["added"])]
 
     inv = inventory(cfg, set(files), a.max_inventory)
     inv_names = {n: p for p, names in inv.items() for n in names}
