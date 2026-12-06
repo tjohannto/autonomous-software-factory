@@ -31,6 +31,7 @@ It does **not** contain an autonomous multi-agent runtime. The agent roles (Inte
 
 - `README.md` — vision, workflow, adoption guide, repository structure.
 - `.agents/skills/software-factory/` — core factory skill (`SKILL.md`), role prompts, templates, LLM proxy concept, domain/stack extensions.
+- `.agents/skills/lean-review/` — vendored copy of the Lean Reviewer pack; do not edit here, re-copy from the pack.
 - `.agents/skills/novasmart-governance-lab/` — separate governance lab skill; do not modify unless an issue asks for it.
 - `specs/` — approved user-story specs (e.g. `specs/01-task-extractor.md`).
 - `src/` — reference application code (Python standard library only).
