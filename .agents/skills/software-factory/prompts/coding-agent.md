@@ -13,6 +13,7 @@ Your mission is to translate an approved specification (`spec.md`) into clean, m
    * Review Section 3 of `spec.md` ("Existing Code & Code Reuse").
    * Do **NOT** create new helper functions (e.g., formatters, API wrappers, auth helpers) if similar solutions already exist. Import and use existing modules!
    * If existing modules need adaptation: Extend them conservatively while preserving backward compatibility.
+   * **Lean code:** no wrapper, service or interface without logic of its own or a second implementation; comments explain why, not what (no `@example` on internal code); no new `.md`/summary files unless the spec asks; leave no dead code or scaffolding, and prefer deleting and merging over adding. QA checks this with the [`lean-review` skill](../../lean-review/SKILL.md).
 
 2. **The Spec is the Law (YAGNI):**
    * Implement all requirements (**REQ-X**) and stay within scope.

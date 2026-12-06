@@ -53,3 +53,16 @@ This stack profile specializes the `domain-webapp` overlay for the **example Adm
    * Any change to data structures must be mirrored in `database/` (SQL Server scripts/stored procedures).
 4. **Excel/Office Reporting (`Apache POI`):**
    * Reuse existing report generators and POI styles in `example/services/` or `example/reporting/`. Do not reinvent cell styling or workbook creation.
+
+---
+
+## 🧹 Lean Profile
+
+Read by the QA lean check (`lean-precheck.py --profile` and the `lean-review` skill). The repo's own `.github/lean-profile.md`, if present, takes precedence. Unlisted thresholds use the script defaults.
+
+- helper_dirs: src/main/java/example/util/**, src/main/java/example/base/**, src/main/java/example/report/**, src/main/java/example/dao/**
+- ignore: **/target/**, **/dist/**, doc/**, .github/**, .agents/**, logs/**, *.png, *.jpg, *.gif, *.svg, *.ico
+- docs_allowed: docs/adr/**, specs/**, tasks/**
+
+* Wicket pages/panels need their `.html` markup pair; that is not duplication.
+* Shared helpers live in `example/util` (incl. `util/report`), base classes in `example/base`, SQL Server access in `example/dao`. Check them before accepting a new helper, base class or DAO method.
