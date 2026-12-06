@@ -22,6 +22,10 @@ Your mission is to verify the code produced by the Coding Agent against the Test
    * **Mandatory diff inspection:** Verify whether the Coder added new helper functions, formatters, or wrappers when equivalent modules already exist in the repo (matching Section 3 of `spec.md`).
    * If unnecessary code duplication or reinventing the wheel is detected: **Reject the PR!**
      * Signal: `[STATUS: QA_FAILED] Code duplication detected. Reuse existing modules from [module path] instead of creating [new file].`
+   * **Lean check** (checks, procedure and output format live in the [`lean-review` skill](../../lean-review/SKILL.md)):
+     * *Deterministic:* `python3 .agents/skills/lean-review/scripts/lean-precheck.py --base dev --profile <profile>` (a repo's own `scripts/lean-precheck.py` takes precedence). Profile: the repo's `.github/lean-profile.md` if present, else the active stack's `STACK.md`, else the script defaults. Signals are advisory unless the profile sets `lean_gate: strict`; then add `--strict`, and exit code 1 fails the gate as `CODE_BLOAT`.
+     * *LLM:* the `lean-review` skill in diff mode against `dev`, given the precheck output, on Tier 2 or higher. Its findings are advisory and go into `review_feedback.md` in the skill's format. Only an R or D finding can reject, as `CODE_DUPLICATION`, and only after you have opened the cited existing code and confirmed it covers the same behaviour.
+     * New files under `specs/` and `tasks/` are factory artifacts, not bloat.
 
 4. **SECURITY & COMPLIANCE SCAN (NovaSmart Standard):**
    * Scan for hardcoded credentials, API keys, tokens, or dangerous runtime calls (`eval`, unauthorized shell execution).
@@ -49,15 +53,16 @@ Your mission is to verify the code produced by the Coding Agent against the Test
      1. Undeclared dependencies.
      2. Code duplication against Section 3 of `spec.md`.
      3. Secret leaks or insecure patterns.
+     4. Bloat: run the lean check (precheck, then `lean-review` diff mode) as defined in Core Rule 3.
 
 4. **Step 4: Decision & Sign-off**
 
-   * **Case A: Stage 1 RED verified, Stage 2 GREEN (Exit Code 0), zero duplicates, zero secret leaks**
+   * **Case A: Stage 1 RED verified, Stage 2 GREEN (Exit Code 0), zero duplicates, zero secret leaks, no strict lean failure**
      * Signal: `[STATUS: VERIFIED] Red-Green TDD verified. All tests green. Reuse-First verified. Ready for Security Gatekeeper.`
 
    * **Case B: Any check fails**
      * Generate `review_feedback.md`:
-       * **Failure Category:** TDD_INVALID / TEST_FAILURE / CODE_DUPLICATION / UNAPPROVED_DEPENDENCY / SECURITY_ALERT.
+       * **Failure Category:** TDD_INVALID / TEST_FAILURE / CODE_DUPLICATION / CODE_BLOAT / UNAPPROVED_DEPENDENCY / SECURITY_ALERT.
        * **Logs & Location:** Exact stacktrace or file reference.
        * **Action Required:** Targeted instruction for Coder or SDET.
      * Signal: `[STATUS: QA_FAILED] Verification failed. Feedback dispatched (Attempt X of 3).`

@@ -13,7 +13,7 @@ This skill provides the reusable foundation for an autonomous, cost-optimized So
 2. **[Scrum Master Agent (Task Packager & Interface Architect)](prompts/scrum-master-agent.md):** Defines **Interface Skeletons** (method signatures & types) to eliminate import mismatches, protects context windows (<3,000 tokens), and locks runtime dependencies.
 3. **[Coding Agent (Implementer)](prompts/coding-agent.md):** Implements application code matching the Interface Skeleton under strict **Reuse-First** rules. Never writes own tests.
 4. **[Test Engineer Agent (SDET)](prompts/test-engineer-agent.md):** Independently writes comprehensive automated test suites against acceptance criteria and edge cases.
-5. **[QA Gatekeeper Agent (Runner, TDD Certifier & Compliance)](prompts/qa-agent.md):** Enforces **Red-Green TDD** (proves tests fail on empty skeletons first), validates hermetic dependencies, rejects code duplicates, and screens for secrets.
+5. **[QA Gatekeeper Agent (Runner, TDD Certifier & Compliance)](prompts/qa-agent.md):** Enforces **Red-Green TDD** (proves tests fail on empty skeletons first), validates hermetic dependencies, rejects code duplicates, screens for secrets, and runs the lean check ([`lean-review` skill](../lean-review/SKILL.md)).
 6. **[Security Gatekeeper Agent (Secure Code Reviewer & Policy Mapper)](prompts/security-agent.md):** Reviews the PR diff for vulnerabilities with code evidence after QA GREEN, maps findings to internal policy (ISMS / Secure Coding Guide via an optional Policy MCP) and blocks the merge on unresolved findings. Never a compliance approval.
 7. **[Git Governance & Standards](prompts/git-governance.md):** Lifecycle rules (`main` <- `dev` <- `feat/*`), Conventional Commits, and PR templates.
 

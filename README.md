@@ -243,6 +243,16 @@ The factory can optionally use a local model (e.g. via Ollama on `127.0.0.1:1143
 * **Config:** `.agents/skills/software-factory/proxy/templates/routing-local.example.yaml` (localhost only, no credentials).
 * **Concept & logging:** [`PROXY_ARCHITECTURE.md`](.agents/skills/software-factory/proxy/PROXY_ARCHITECTURE.md), `model-eval-schema.json` (optional fields `runtime`, `local_latency_ms`, `escalated_from_local`, `estimated_tokens_saved`).
 
+## 🧹 Lean Review (Anti-Bloat Check)
+
+The QA Gatekeeper's Step 3 includes a lean check against bloat typical of AI-generated code (re-implemented helpers, pass-through layers, dead code, unrequested docs/tests, scope creep):
+
+* **Deterministic:** `.agents/skills/lean-review/scripts/lean-precheck.py` (stdlib only), advisory by default, blocking via `lean_gate: strict` in the profile.
+* **LLM:** the `lean-review` skill in diff mode; findings are advisory, never the sole gate verdict, and never run on Tier L.
+* **Profile:** the target repo's `.github/lean-profile.md`, else the "Lean Profile" section of the active `STACK.md`.
+
+Both files are byte-identical copies of the standalone **Lean Reviewer** pack, which stays the source of truth for the checks catalogue. Update them by re-copying from the pack (`.github/skills/lean-review/SKILL.md`, `scripts/lean-precheck.py`), never by editing here. Manual use: `/lean-review diff dev` or `python3 .agents/skills/lean-review/scripts/lean-precheck.py --base dev`.
+
 ## 📁 Repository Structure
 
 ```text
@@ -261,6 +271,9 @@ The factory can optionally use a local model (e.g. via Ollama on `127.0.0.1:1143
 ├── tests/                                             # Independent test suites (incl. model-eval schema check)
 └── .agents/
     └── skills/
+        ├── lean-review/                               # Vendored Lean Reviewer pack (do not edit here)
+        │   ├── SKILL.md                               # Checks catalogue R/D/P/X/C/T/S, diff/scan modes
+        │   └── scripts/lean-precheck.py               # Deterministic diff signals (QA Step 3)
         └── software-factory/
             ├── SKILL.md                               # Base skill definition
             ├── security/
