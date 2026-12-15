@@ -122,3 +122,7 @@ Jeder API-Call wird in `logs/model-eval.jsonl` erfasst:
 $$\text{Efficiency Score} = \frac{\text{Erfolgsquote (\%)}}{\text{Kosten pro gelöster Story (\$) \times 1000}}$$
 
 Das System kann automatisch Berichte erstellen, welches Modell für welchen Aufgabentyp die beste Rendite (höchste Pass-Rate bei geringsten Token-Kosten) bietet.
+
+### Retrospektive (Flywheel schließen)
+
+`../scripts/factory_retrospective.py` wertet `model-eval.jsonl` für ein Zeitfenster aus: pro Task-Typ und Tier First-Time-Pass-Rate, durchschnittliche Versuche, Eskalationsrate, `stop_reason`-Verteilung und Kosten pro gelöstem Arbeitspaket; mit `--trace-dir` zusätzlich die häufigsten Fehlerkategorien aus den Execution Traces (`../templates/execution-trace-schema.json`). Mit `--budget templates/retry-budget.example.json` leitet es Vorschläge zur Leiter ab (z. B. „auf höherem Tier starten“, „Budget verkleinern“) — nur Vorschläge, Routing und Budget ändert ein Mensch. Wöchentlich als Issue: `../templates/workflows/factory-retrospective.example.yml`.

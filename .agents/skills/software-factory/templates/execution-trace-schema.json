@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ExecutionTraceEntry",
+  "description": "One line of a work package's execution trace (JSON Lines, append-only, e.g. logs/trace/<wp_id>.jsonl). One entry per handoff, gate verdict or human decision. Links to logs/model-eval.jsonl by task_id. Process metadata only: never code, diffs, prompts, model output, secrets or personal data beyond a pseudonymous handle. Checked by scripts/check_trace.py; see docs/agent-collaboration-contract.md sections 4-7 and specs/09-execution-trace.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "x-forbidden-fields": ["code", "diff", "patch", "source", "prompt", "completion", "output", "response", "message", "content", "log", "password", "passwd", "token", "secret", "api_key", "apikey", "credential", "credentials", "private_key", "email", "e_mail", "name", "full_name", "user", "username"],
+  "x-max-string-length": 120,
+  "properties": {
+    "trace_version": { "description": "Format version of this entry", "type": "integer", "enum": [1] },
+    "timestamp": { "description": "ISO 8601 with UTC offset, e.g. 2026-12-15T09:30:00Z", "type": "string", "format": "date-time" },
+    "task_id": { "description": "Same value as task_id in model-eval.jsonl", "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,80}$" },
+    "wp_id": { "description": "Work package identifier", "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,80}$" },
+    "role": {
+      "type": "string",
+      "enum": ["INTERVIEW", "SCRUM_MASTER", "CODING", "TEST_ENGINEER", "QA_GATEKEEPER", "SECURITY_GATEKEEPER", "HUMAN"]
+    },
+    "from_state": { "type": "string", "enum": ["INTAKE", "PLAN", "READY", "CREATE", "REVIEW", "ACCEPTED", "FINALIZE", "BLOCKED"] },
+    "to_state": { "type": "string", "enum": ["INTAKE", "PLAN", "READY", "CREATE", "REVIEW", "ACCEPTED", "FINALIZE", "BLOCKED"] },
+    "inputs": { "description": "Exact input artifact versions", "$ref": "#/definitions/artifacts" },
+    "outputs": { "description": "Exact output artifact versions", "$ref": "#/definitions/artifacts" },
+    "task_type": {
+      "description": "Task type as in model-eval-schema.json; bounds attempts via the retry budget",
+      "type": "string",
+      "enum": ["INTERVIEW_PO", "KICKOFF_SPLIT", "CODE_GEN", "TEST_SDET", "BUGFIX", "PR_FORMAT",
+               "COMMIT_MESSAGE", "LOG_SUMMARY", "SPEC_FORMAT", "BOILERPLATE", "CONTEXT_CONDENSE"]
+    },
+    "model": { "description": "Model identifier as in model_used", "type": "string", "pattern": "^[A-Za-z0-9._:/-]{1,80}$" },
+    "tier": {
+      "description": "1-3 = cloud tiers; \"L\" = optional local tier",
+      "oneOf": [
+        { "type": "integer", "enum": [1, 2, 3] },
+        { "type": "string", "enum": ["L"] }
+      ]
+    },
+    "attempt": { "description": "Attempt X of the work package's retry budget", "type": "integer", "minimum": 1 },
+    "max_attempts": { "description": "Attempt budget N of the task type's ladder", "type": "integer", "minimum": 1 },
+    "tdd_phase": { "description": "Red-Green evidence recorded with this entry", "type": "string", "enum": ["RED", "GREEN"] },
+    "status": {
+      "description": "Status signal the role emitted (see the role prompts)",
+      "type": "string",
+      "enum": ["SPEC_APPROVED", "SPEC_BLOCKED", "KICKOFF_READY", "TESTS_READY", "IMPLEMENTATION_READY",
+               "VERIFIED", "QA_FAILED", "SECURITY_VERIFIED", "SECURITY_FAILED", "HUMAN_DECISION_REQUIRED",
+               "PROD_RELEASE_APPROVED", "BLOCKED"]
+    },
+    "failure_category": {
+      "description": "Failure category of a failed gate (qa-agent.md)",
+      "type": "string",
+      "enum": ["TDD_INVALID", "TEST_FAILURE", "CODE_DUPLICATION", "CODE_BLOAT", "UNAPPROVED_DEPENDENCY", "SECURITY_ALERT"]
+    },
+    "stop_reason": { "description": "Set when the retry budget blocked the work package", "type": "string", "enum": ["BUDGET_EXHAUSTED", "NO_PROGRESS", "COST_CAP", "STOP_CONDITION"] },
+    "security_relevant": { "description": "Spec section 7 declaration; true requires SECURITY_VERIFIED before ACCEPTED", "type": "boolean" },
+    "human_decision": {
+      "description": "Only on role HUMAN entries",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "handle": { "description": "Pseudonymous handle or reference ID; no real name, no e-mail", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,38}$" },
+        "decision": { "type": "string", "enum": ["PROCEED", "DEFER", "DO_NOT_PURSUE", "ACCEPT", "REJECT", "RESUME"] },
+        "at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["handle", "decision", "at"]
+    }
+  },
+  "required": ["trace_version", "timestamp", "task_id", "wp_id", "role", "from_state", "to_state"],
+  "definitions": {
+    "artifacts": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9._/:#-]{1,120}$" },
+          "version": { "type": "string", "pattern": "^[A-Za-z0-9._+-]{1,64}$" }
+        },
+        "required": ["id", "version"]
+      }
+    }
+  }
+}

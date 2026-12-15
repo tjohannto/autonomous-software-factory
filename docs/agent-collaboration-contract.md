@@ -122,6 +122,20 @@ A receiver acknowledges the named inputs and scope before acting. If an input
 is absent, stale, contradictory, or outside its approved context, the receiver
 returns a blocker instead of guessing.
 
+**Execution trace (factory policy).** Every handoff, gate verdict and recorded
+human decision appends one entry to the work package's trace
+(`logs/trace/<wp_id>.jsonl`, schema
+`.agents/skills/software-factory/templates/execution-trace-schema.json`): role,
+state transition, exact input and output artifact versions, model and tier,
+attempt X of N, status signal and failure category, linked to
+`model-eval.jsonl` by `task_id`. The Scrum Master owns the trace; the other
+roles append their own entries. Entries hold process metadata only: no code,
+diffs, prompts, model output, secrets or personal data beyond a pseudonymous
+handle. `scripts/check_trace.py` reports gaps (a state reached without its
+roles, GREEN without RED, FINALIZE without human acceptance, attempts beyond
+the budget). The trace makes the chain auditable; like any status, it is
+evidence to check, not proof that a role ran (section 5).
+
 ## 5. Triggers and state transitions
 
 These are process triggers, not platform-specific events. A repository may

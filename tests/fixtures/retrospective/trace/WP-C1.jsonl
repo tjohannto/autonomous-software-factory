@@ -1,0 +1,2 @@
+{"trace_version": 1, "timestamp": "2026-12-01T09:30:00Z", "task_id": "C1", "wp_id": "WP-C1", "role": "QA_GATEKEEPER", "from_state": "REVIEW", "to_state": "CREATE", "status": "QA_FAILED", "failure_category": "TEST_FAILURE"}
+{"trace_version": 1, "timestamp": "2026-12-01T10:30:00Z", "task_id": "C1", "wp_id": "WP-C1", "role": "QA_GATEKEEPER", "from_state": "REVIEW", "to_state": "CREATE", "status": "QA_FAILED", "failure_category": "TEST_FAILURE"}

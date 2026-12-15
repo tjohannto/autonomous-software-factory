@@ -271,6 +271,11 @@ Two stdlib-only scripts back the prompt-based gates with checks that run on ever
 * **Spec validation** ([`spec-validation.yml`](.github/workflows/spec-validation.yml)): `.agents/skills/software-factory/scripts/validate_spec.py` checks added or changed specs against the structure of `templates/spec-template.md` — file name `NN-slug.md`, `# Spec:` title, all numbered sections, at least one acceptance-criteria checklist item, no leftover template placeholders, and exactly one valid `Security-relevant` line. Specs 01–02 predate the template and are not re-checked. Manual use: `python3 .agents/skills/software-factory/scripts/validate_spec.py specs/03-*.md`.
 * **Gate evidence** ([`factory-gates.yml`](.github/workflows/factory-gates.yml)): `.agents/skills/software-factory/scripts/check_pr_evidence.py` reads the PR body. For PRs that change `src/` or a dependency manifest, or reference a spec, it requires an existing `specs/*.md`, real RED and GREEN test evidence, a Security Gatekeeper verdict (`PASS`, `BLOCKED` fails, `NOT CHECKED (<reason>)` fails for security-relevant specs) and declared new dependencies. The markers are in `templates/pr-template.md`. Other PRs are skipped.
 
+## 🔍 Execution Trace & Retrospective
+
+* **Execution trace** ([`execution-trace-schema.json`](.agents/skills/software-factory/templates/execution-trace-schema.json)): one JSON Lines entry per handoff, gate verdict or human decision in `logs/trace/<wp_id>.jsonl` — role, state transition, exact artifact versions, model and tier, attempt X of N, status and failure category, linked to `model-eval.jsonl` by `task_id`. Process metadata only: no code, prompts, model output, secrets or personal data beyond a pseudonymous handle. `scripts/check_trace.py --budget proxy/templates/retry-budget.example.json logs/trace/*.jsonl` reports gaps (state reached without its roles, GREEN without RED, FINALIZE without human acceptance, attempts beyond the budget). Contract §4.
+* **Retrospective** ([`factory_retrospective.py`](.agents/skills/software-factory/scripts/factory_retrospective.py)): turns `model-eval.jsonl` (and traces, if present) into a Markdown report per task type and tier — first-time pass rate, average attempts, escalation rate, stop reasons, cost per solved work package, failure categories — plus suggestions against the retry-budget ladders for a human to decide. To run it weekly, copy [`templates/workflows/factory-retrospective.example.yml`](.agents/skills/software-factory/templates/workflows/factory-retrospective.example.yml) to `.github/workflows/`; it updates one labelled report issue with `contents: read` and `issues: write` only.
+
 ## 🏠 Optional: Local LLM Tier
 
 The factory can optionally use a local model (e.g. via Ollama on `127.0.0.1:11434`) as a free **Tier L** in front of Tier 3. This is a routing option, not a runtime: the repository ships only concept, config template and log schema.
@@ -309,7 +314,7 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
 │       └── factory-gates.yml                          # CI: checks PR gate evidence (RED/GREEN, security, deps)
 ├── .factory.json                                      # (consumer repos only) pinned factory release & asset modes
 ├── specs/                                             # Historic user stories (specs/01-xyz.md)
-├── logs/                                              # Evaluation & token cost logs (model-eval.jsonl)
+├── logs/                                              # Evaluation & token cost logs (model-eval.jsonl), traces (trace/<wp_id>.jsonl)
 ├── src/                                               # Production application code
 ├── tests/                                             # Independent test suites (incl. model-eval schema check)
 └── .agents/
@@ -322,6 +327,8 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
             ├── scripts/
             │   ├── validate_spec.py                   # Deterministic spec structure validator
             │   ├── check_pr_evidence.py               # Deterministic PR gate-evidence check
+            │   ├── check_trace.py                     # Execution trace validator & handoff gap check
+            │   ├── factory_retrospective.py           # Retrospective report from model-eval logs & traces
             │   ├── factory_manifest.py                # Consumer manifest (.factory.json) validator & asset groups
             │   └── sync_factory.py                    # Fail-closed three-way sync of factory assets to a release
             ├── security/
@@ -330,8 +337,10 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
             │   ├── spec-template.md                   # Lean spec template with "Code Reuse First"
             │   ├── pr-template.md                     # Audited PR template (TDD, Skeletons, Previews)
             │   ├── factory-manifest.example.json      # Example consumer manifest
+            │   ├── execution-trace-schema.json        # Trace entry per handoff (roles, versions, attempts, decisions)
             │   └── workflows/
-            │       └── factory-sync.example.yml       # Example consumer workflow: sync & open a PR
+            │       ├── factory-sync.example.yml       # Example consumer workflow: sync & open a PR
+            │       └── factory-retrospective.example.yml # Example consumer workflow: weekly report issue
             ├── prompts/
             │   ├── interview-agent.md                 # PO, Epic Decomposer & Vibe Preview Gatekeeper
             │   ├── scrum-master-agent.md              # Interface Architect & Context Optimizer

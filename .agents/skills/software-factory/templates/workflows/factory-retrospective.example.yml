@@ -1,0 +1,75 @@
+# Example for CONSUMER repositories: copy to .github/workflows/factory-retrospective.yml.
+# It is kept here as a template so it never runs in the factory repository,
+# which has no model-eval log.
+#
+# Weekly, read-only retrospective: runs scripts/factory_retrospective.py on the
+# committed model-eval log (and the execution traces, if present) and updates
+# ONE open issue labelled "factory-retrospective" with the report. It changes no
+# code, routing or retry budget; its suggestions are for human review.
+# The log must be in the repository (default logs/model-eval.jsonl); adjust
+# EVAL_LOG and TRACE_DIR if your repository keeps them elsewhere. The report is
+# visible to everyone who can read the repository's issues.
+# Spec: specs/10-weekly-retrospective.md (factory repository)
+
+name: Factory retrospective
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Window length in days (default 7)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: factory-retrospective
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      FACTORY: .agents/skills/software-factory
+      EVAL_LOG: logs/model-eval.jsonl
+      TRACE_DIR: logs/trace
+      REPORT_LABEL: factory-retrospective
+      # Untrusted input: passed via env, validated as a number before use.
+      DAYS: ${{ inputs.days }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build report
+        run: |
+          days="${DAYS:-7}"
+          case "$days" in
+            ''|*[!0-9]*|0) echo "days must be a positive integer" >&2; exit 1 ;;
+          esac
+          args=(--log "$EVAL_LOG" --budget "$FACTORY/proxy/templates/retry-budget.example.json"
+                --days "$days" --output "$RUNNER_TEMP/report.md")
+          if [ -d "$TRACE_DIR" ]; then args+=(--trace-dir "$TRACE_DIR"); fi
+          python3 "$FACTORY/scripts/factory_retrospective.py" "${args[@]}"
+      - name: Update the single report issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh label create "$REPORT_LABEL" --color C5DEF5 \
+            --description "Weekly factory retrospective (automated report)" --force
+          number="$(gh issue list --label "$REPORT_LABEL" --state open --limit 1 \
+            --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/report.md"
+          else
+            gh issue create --title "Factory retrospective (weekly report)" \
+              --label "$REPORT_LABEL" --body-file "$RUNNER_TEMP/report.md"
+          fi

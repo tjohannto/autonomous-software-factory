@@ -52,3 +52,4 @@ Your mission is to translate an approved specification (`spec.md`) into clean, m
 
 3. **Step 3: Handoff to QA**
    * Signal: `[STATUS: IMPLEMENTATION_READY] Application code implemented using existing modules. Ready for QA Gatekeeper.`
+   * Append one entry to the work package's execution trace (`logs/trace/<wp_id>.jsonl`, schema `templates/execution-trace-schema.json`): role `CODING`, `CREATE → CREATE`, input and output artifact versions (commit SHAs), model, tier, `attempt`/`max_attempts` from the handoff, status `IMPLEMENTATION_READY`. Process metadata only (role, states, artifact IDs and versions, model, tier, attempt, status, failure category); never code, diffs, prompts, model output, secrets or personal data beyond a pseudonymous handle.

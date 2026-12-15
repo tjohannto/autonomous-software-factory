@@ -81,3 +81,4 @@ Shared rules: [`security/SECURE_CODING.md`](../security/SECURE_CODING.md).
    * **Fix would change scope/requirements, or a risk acceptance is requested:**
      `[STATUS: HUMAN_DECISION_REQUIRED] Security decision needed: [question].`
    * Low findings do not block; list them as follow-ups.
+   * Append one entry to the work package's execution trace (`logs/trace/<wp_id>.jsonl`, schema `templates/execution-trace-schema.json`): role `SECURITY_GATEKEEPER`, the reviewed artifact versions, `attempt`/`max_attempts`, the status above (`REVIEW → ACCEPTED` on `SECURITY_VERIFIED`, `REVIEW → CREATE` with failure category `SECURITY_ALERT` on `SECURITY_FAILED`, `REVIEW → BLOCKED` on `HUMAN_DECISION_REQUIRED`). Never put findings, code or policy text into the trace; process metadata only (role, states, artifact IDs and versions, model, tier, attempt, status, failure category); never code, diffs, prompts, model output, secrets or personal data beyond a pseudonymous handle.
