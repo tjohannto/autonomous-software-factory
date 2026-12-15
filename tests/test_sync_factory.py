@@ -271,6 +271,7 @@ class ExampleWorkflowTest(unittest.TestCase):
         self.assertIn('git switch -c "$branch"', text)
         self.assertIn('git push origin "$branch"', text)
         self.assertIn("gh pr create", text)
+        self.assertIn("persist-credentials: false", text)
         self.assertNotIn("git push origin dev", text)
         self.assertNotIn("git push origin main", text)
 
