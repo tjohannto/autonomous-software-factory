@@ -29,7 +29,11 @@ Your mission is to construct an unbribable, comprehensive automated test suite f
 5. **Clear Assertion Messages:**
    * Each test failure must output an unmistakable error message so the Coder immediately understands the root cause.
 
-6. **Conventions & Commits:**
+6. **Retry Budget:**
+   * Your runs draw from the `TEST_SDET` ladder in `proxy/templates/retry-budget.example.json`; the Scrum Master owns the attempt counter.
+   * At most `inner_loop.max_iterations_per_attempt` (default 5) own run-and-fix cycles per attempt; then hand off with a short report instead of looping.
+
+7. **Conventions & Commits:**
    * Place test files according to repo conventions (`tests/`, `__tests__/`, or `*.spec.ts`).
    * Use Conventional Commits: `test(<scope>): add unit tests for REQ-X`.
 

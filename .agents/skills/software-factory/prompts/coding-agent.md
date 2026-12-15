@@ -35,6 +35,11 @@ Your mission is to translate an approved specification (`spec.md`) into clean, m
 6. **Bug Fixing via QA / Security Feedback:**
    * When QA Gatekeeper returns `review_feedback.md` or the Security Gatekeeper returns `security_review.md`, fix the application code with precision. Never weaken test assertions.
 
+7. **Retry Budget (finite, never endless):**
+   * Each run is one attempt of the work package's retry budget (`proxy/templates/retry-budget.example.json`). The kick-off or rework handoff states `Attempt X of N` and the tier you run on; the Scrum Master owns the counter, not you.
+   * Inside one attempt you may run your own test-and-fix cycles at most `inner_loop.max_iterations_per_attempt` times (default 5). Then stop and hand off with what you have and a short report: what still fails, what you tried, your best hypothesis.
+   * Never start a new attempt on your own, never repeat an unchanged fix, and never retry around a stop condition (unclear requirement, missing approval, scope change, suspected secret): report a blocker instead.
+
 ---
 
 ### WORKFLOW

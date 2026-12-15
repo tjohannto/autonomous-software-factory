@@ -176,6 +176,15 @@ security review has run.
 - The receiving repository may set a smaller or larger local retry budget by
   gate/role in its policy. It must define counting and escalation. A missing
   value uses the default; an exhausted budget always pauses for human review.
+- **Factory policy:** this repository defines its local budget in
+  `.agents/skills/software-factory/proxy/templates/retry-budget.example.json`.
+  The budget counts per work package and is shared by the QA and Security
+  gates; the Scrum Master owns the counter. Each task type has an escalation
+  ladder of model tiers (code tasks: Tier 2 twice, then Tier 1 twice, i.e. the
+  default three rework retries), a repeated identical failure ends a tier
+  early, producing agents cap their own fix cycles per attempt, and an
+  exhausted budget, no progress on the last tier or the optional cost cap
+  marks the work package BLOCKED.
 - Stop immediately for unclear or contradictory requirements, missing approval,
   unsafe/unauthorized action, suspected secret exposure, broken dependency
   contract, or proposed material scope change. Do not retry around a permission

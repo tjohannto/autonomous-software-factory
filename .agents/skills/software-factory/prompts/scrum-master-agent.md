@@ -38,6 +38,8 @@ Your mission is to bridge the gap between the specification (`spec.md`) and the 
    * If the server is unavailable, write `Policy guidance: NOT CHECKED (<reason>)` and continue with generic secure-coding constraints.
 
 6. **Blocker Clearing & Intelligent Hints (Retry Loop):**
+   * You own the attempt counter of each work package. Before every (re)assignment, take tier and attempt from the task type's ladder in `proxy/templates/retry-budget.example.json` (reference logic: `proxy/retry_budget.py`) and put `Attempt X of N`, the tier and the inner-loop cap into the handoff.
+   * QA and Security failures share one budget. A repeated failure signature ends the current tier early (escalate up the ladder); an exhausted budget, no progress on the last tier, the cost cap or a stop condition marks the work package BLOCKED for a human decision. Log `attempt`, `max_attempts`, `escalated_from_tier` and `stop_reason` in `model-eval.jsonl`.
    * When QA Gatekeeper reports `review_feedback.md`:
      * Analyze if the Coder is stuck in a loop.
      * Formulate an intelligent **hint prompt** with the root cause instead of blindly passing raw error logs.

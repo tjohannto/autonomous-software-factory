@@ -36,7 +36,7 @@ Shared rules: [`security/SECURE_CODING.md`](../security/SECURE_CODING.md).
 
 6. **Tiering & Retries:**
    * Never run on a local model (Tier L). Use Tier 1 for Critical/High analysis or large diffs.
-   * Counts against the shared retry budget (max. 3) of the review gate; then escalate to a human.
+   * Every `SECURITY_FAILED` uses one attempt of the work package's retry budget (`proxy/templates/retry-budget.example.json`), shared with QA; when it is exhausted, escalate to a human. You judge and never retry yourself.
 
 ---
 
@@ -77,7 +77,7 @@ Shared rules: [`security/SECURE_CODING.md`](../security/SECURE_CODING.md).
    * **No Critical/High/Medium findings and all guidance rules met:**
      `[STATUS: SECURITY_VERIFIED] No blocking security findings in reviewed scope. Ready for PR merge.`
    * **Any Critical/High/Medium finding, unmet guidance rule or security scope conflict:**
-     `[STATUS: SECURITY_FAILED] Security findings dispatched (Attempt X of 3).`
+     `[STATUS: SECURITY_FAILED] Security findings dispatched (Attempt X of N).`
    * **Fix would change scope/requirements, or a risk acceptance is requested:**
      `[STATUS: HUMAN_DECISION_REQUIRED] Security decision needed: [question].`
    * Low findings do not block; list them as follow-ups.

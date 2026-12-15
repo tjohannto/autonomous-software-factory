@@ -16,6 +16,7 @@ A modular, evolvable Software Factory enabling software engineers to build and o
    * No arbitrary runtime package installations. Strict diff inspection rejects PRs if existing functions are duplicated or undeclared dependencies are introduced.
 5. **Economic Efficiency via LLM-Model Proxy:**
    * Three-tier routing (Tier 1: Heavyweight, Tier 2: Workhorse, Tier 3: Fast/Utility). Always starts with the most economical model and escalates only when edge cases fail.
+   * **Finite retry budget:** every task type has one escalation ladder (e.g. code: Tier 2 ×2 → Tier 1 ×2) in [`retry-budget.example.json`](.agents/skills/software-factory/proxy/templates/retry-budget.example.json). Coders cap their own fix cycles per attempt, a repeated identical failure escalates early, and an exhausted budget stops the work package for a human decision.
 6. **Vibe Coder Preview Gate (Human-in-the-Loop Release):**
    * Staging changes (`dev`) are presented as an interactive preview or CLI demo to the human Vibe Coder before any promotion to Production (`main`).
 
@@ -305,9 +306,11 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
             │   ├── security-agent.md                  # Security Gatekeeper (PR security review & policy mapping)
             │   └── git-governance.md                  # Lifecycle, Conventional Commits & Release Rules
             ├── proxy/                                 # 💰 LLM PROXY & COST CONTROLLING
-            │   ├── PROXY_ARCHITECTURE.md              # 3-Tier routing (+ optional Tier L) & escalation concept
+            │   ├── PROXY_ARCHITECTURE.md              # 3-Tier routing (+ optional Tier L), escalation & retry budget
+            │   ├── retry_budget.py                    # Retry budget check & next-step reference logic
             │   └── templates/
             │       ├── model-eval-schema.json         # JSON schema for token costs & QA tracking
+            │       ├── retry-budget.example.json      # Escalation ladder & attempt budget per task type
             │       └── routing-local.example.yaml     # Optional local-LLM (Tier L) routing template
             └── extensions/                            # 🚀 MODULAR DOMAIN OVERLAYS (Layer 1)
                 └── domain-webapp/
@@ -343,7 +346,7 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
 | :--- | :--- | :--- |
 | **Interview Agent** | Product Owner, Epic Decomposer, Preview Gatekeeper | Slices stories to max. 1–3 REQs; obtains human sign-off on staging preview before `main` release. |
 | **Scrum Master Agent** | Interface Architect & Context Optimizer | **Publishes Interface Skeletons** before parallel execution; locks dependencies; keeps context <3k tokens. |
-| **LLM Proxy & Router** | Cost & Quality Optimization | Start at cheapest tier (Workhorse/Local); dynamically escalate to Tier 1 on failures. |
+| **LLM Proxy & Router** | Cost & Quality Optimization | Start at cheapest tier (Workhorse/Local); escalate along the task type's ladder within a finite retry budget. |
 | **Coding Agent** | Application code implementation | **Follow Skeleton & Reuse First:** Search workspace before creating files; never write own tests. |
 | **Test Engineer Agent** | Test suite, AC coverage, edge cases | **Target Skeleton Signatures:** Never write app code; test objectively against the spec. |
 | **QA Gatekeeper** | TDD Certifier, Test Runner, Anti-Duplication Guard | **Red-Green TDD:** Confirm tests fail on stubs first, then pass on implementation; verify zero duplicates. |

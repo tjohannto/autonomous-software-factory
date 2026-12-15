@@ -22,6 +22,16 @@
     "local_latency_ms": { "type": "integer", "minimum": 0 },
     "escalated_from_local": { "type": "boolean" },
     "estimated_tokens_saved": { "type": "integer", "minimum": 0 },
+    "attempt": { "description": "Attempt number within the work package's retry budget (retry-budget.example.json)", "type": "integer", "minimum": 1 },
+    "max_attempts": { "description": "Total attempt budget of the task type's ladder", "type": "integer", "minimum": 1 },
+    "escalated_from_tier": {
+      "description": "Tier of the previous failed attempt when this attempt moved up the ladder",
+      "oneOf": [
+        { "type": "integer", "enum": [1, 2, 3] },
+        { "type": "string", "enum": ["L"] }
+      ]
+    },
+    "stop_reason": { "description": "Set when the work package was BLOCKED by the retry budget", "type": "string", "enum": ["BUDGET_EXHAUSTED", "NO_PROGRESS", "COST_CAP", "STOP_CONDITION"] },
     "tokens": {
       "type": "object",
       "properties": {

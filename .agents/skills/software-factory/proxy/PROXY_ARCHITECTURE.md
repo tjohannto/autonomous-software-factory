@@ -65,25 +65,31 @@ Siehe `templates/model-eval-schema.json`. Bestehende Pflichtfelder sind unverän
 
 ---
 
-## 🔄 Dynamic Escalation Routing (Selbstheilender Loop)
+## 🔄 Dynamic Escalation Routing & Retry Budget
 
-Statt standardmäßig das teuerste Modell zu nutzen, startet der Proxy immer mit dem **günstigsten qualifizierten Modell**:
+Statt standardmäßig das teuerste Modell zu nutzen, startet der Proxy immer mit dem **günstigsten qualifizierten Modell** und eskaliert
+entlang einer festen Leiter. Wiederholungen sind dabei **endlich**: Modellwahl und Retry-Budget stehen gemeinsam in
+[`templates/retry-budget.example.json`](templates/retry-budget.example.json), Referenzlogik und Prüfung in [`retry_budget.py`](retry_budget.py).
 
 ```text
-               [ Task vom Scrum Master ]
-                           │
-                           ▼
-                 [ Proxy: Wähle Tier 2 ] (z.B. Flash / Mini)
-                           │
-                           ▼
-                  [ QA Gatekeeper ]
-                   ├── [PASS] ──▶ Fertig! (Kosten minimal gehalten)
-                   └── [FAIL] ──▶ Retry 1 mit Tier 2 (Hint vom Scrum Master)
-                                         │
-                                         ▼ [Erneuter FAIL]
-                                [ Automatische Eskalation auf Tier 1! ]
-                                (Heavyweight löst den schwierigen Edge Case)
+ [ Task vom Scrum Master ] ──▶ Leiter des Aufgabentyps, z. B. CODE_GEN: Tier 2 ×2 → Tier 1 ×2  (= 1 Versuch + 3 Retries)
+             │
+             ▼
+   [ Versuch X von N auf Tier T ] ──▶ [ QA / Security Gate ]
+                                        ├── [PASS] ──▶ fertig
+                                        └── [FAIL] ──▶ nächster Versuch (Hint vom Scrum Master)
+                                                        ├── Versuche der Stufe aufgebraucht ──▶ nächste Stufe (Tier hoch)
+                                                        ├── gleicher Fehler 2× in Folge     ──▶ Stufe vorzeitig beenden
+                                                        └── Budget leer / kein Fortschritt auf letzter Stufe
+                                                            / Kosten-Cap / Stop-Bedingung   ──▶ BLOCKED → Mensch
 ```
+
+* **Ein Budget pro Work Package**, geteilt von QA- und Security-Gate; der Scrum Master zählt. Ein unveränderter Versuch setzt nichts zurück.
+* **Leitern nur aufwärts** (L → 3 → 2 → 1); Tier L höchstens als erste Stufe mit genau einem Versuch. Ist Tier L aus oder nicht erreichbar, entfällt die Stufe ohne Budgetverbrauch.
+* **Innere Schleife begrenzt:** Coder und SDET dürfen pro Versuch höchstens `inner_loop.max_iterations_per_attempt` (Standard 5) eigene Test-und-Fix-Runden drehen, dann übergeben sie mit Bericht.
+* **Gate-Rollen** (QA-Verdikt, Security-Review) urteilen und haben kein eigenes Retry-Budget.
+* **Logging:** `attempt`, `max_attempts`, `escalated_from_tier`, `stop_reason` in `model-eval.jsonl` (optional, abwärtskompatibel).
+* Prüfen: `python3 retry_budget.py --check templates/retry-budget.example.json`
 
 ---
 

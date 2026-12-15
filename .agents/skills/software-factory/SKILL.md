@@ -24,6 +24,7 @@ This skill provides the reusable foundation for an autonomous, cost-optimized So
 ## Cost & Model Optimization
 
 * **[LLM-Model Proxy & Cost Router](proxy/PROXY_ARCHITECTURE.md):** Distributes tasks across 3 model tiers (Tier 1: Heavyweight, Tier 2: Workhorse, Tier 3: Utility, plus optional Tier L: Local for low-risk tasks, never for gate decisions) with dynamic escalation and cost/quality logging (`proxy/templates/model-eval-schema.json`).
+* **[Retry Budget](proxy/templates/retry-budget.example.json):** One finite attempt budget per work package and task type, expressed as the same tier escalation ladder the router uses (e.g. code: Tier 2 ×2 → Tier 1 ×2), with a cap on agents' own fix cycles and a no-progress stop; exhausted means BLOCKED for a human. Reference logic: `proxy/retry_budget.py`.
 
 ## Autonomous Workflow (Hardened)
 
