@@ -30,7 +30,8 @@ Directly mapped to requirements — verifiable from a user perspective:
 * **Expected Result:** [All regression tests AND new tests pass, zero linter warnings]
 
 ## 7. Security Considerations (see `security/SECURE_CODING.md`)
-* **Security-relevant:** [Yes / No — which trigger? e.g. untrusted input, auth, personal data, new dependency]
+> Mandatory: exactly one line, either `Yes — <trigger>` or `No — <reason>` (a reason is required for `No` too). A missing line, an empty reason or a left-over `[...]` placeholder blocks planning; it never means "not relevant".
+* **Security-relevant:** [Yes — <trigger, e.g. untrusted input, auth, personal data, new dependency> / No — <reason why no trigger applies>]
 * **Data handled:** [e.g. none / internal / confidential / personal data]
 * **Abuse cases (as testable ACs):**
   - [ ] [e.g. unauthenticated request is rejected with 401 and no data is returned]

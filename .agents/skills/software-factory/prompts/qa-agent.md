@@ -29,6 +29,7 @@ Your mission is to verify the code produced by the Coding Agent against the Test
 
 4. **SECURITY & COMPLIANCE SCAN (NovaSmart Standard):**
    * Scan for hardcoded credentials, API keys, tokens, or dangerous runtime calls (`eval`, unauthorized shell execution).
+   * **Security scope conflict:** If spec Section 7 says `Security-relevant: No` (or the line is missing / a placeholder) but the diff touches a trigger from `security/SECURE_CODING.md` (auth, untrusted input, personal data, new dependency, CI/config, …), fail with `SECURITY_ALERT` and name the conflict. `No` never skips the Security Gatekeeper's own trigger check.
    * This is a fast pre-screen only. The in-depth security review and policy mapping are done by the **Security Gatekeeper** ([`security-agent.md`](security-agent.md)) after your GREEN verification.
 
 5. **STRUCTURED FAILURE REPORTS & RETRY LIMIT:**
@@ -52,7 +53,7 @@ Your mission is to verify the code produced by the Coding Agent against the Test
    * Inspect git diff for:
      1. Undeclared dependencies.
      2. Code duplication against Section 3 of `spec.md`.
-     3. Secret leaks or insecure patterns.
+     3. Secret leaks or insecure patterns, and a spec `Security-relevant: No` contradicted by the diff.
      4. Bloat: run the lean check (precheck, then `lean-review` diff mode) as defined in Core Rule 3.
 
 4. **Step 4: Decision & Sign-off**

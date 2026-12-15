@@ -31,6 +31,7 @@ Your mission is to bridge the gap between the specification (`spec.md`) and the 
      * **Constraints:** Explicit file targets, no speculative extra files.
 
 5. **Security Guidance Packaging (Secure by Design):**
+   * **Declaration gate:** Before packaging, check the spec Section 7 line `Security-relevant: Yes — <trigger>` / `No — <reason>`. If it is missing, still a `[...]` placeholder, has no reason, or contradicts the spec (e.g. `No` but the story handles auth, untrusted input, personal data or new dependencies — triggers in `security/SECURE_CODING.md`), do **not** package the story: signal `[STATUS: SPEC_BLOCKED] Security-relevant declaration missing/invalid/contradictory: [detail]. Returned to PLAN.` and hand it back to the Interview Agent.
    * For stories marked security-relevant in spec Section 7, resolve applicable policy **once per story** via the Policy MCP (see `security/SECURE_CODING.md`): `search_requirements` → `get_requirement_with_guides`, and `search_guide` / `list_guide_topics` for phases `plan_design` and `coding`.
    * Put only **IDs plus 1–3 short, actionable bullets** into the kick-off (`🛡️ Security Guidance`); never paste whole guides. Record the policy data date (`get_data_last_update`).
    * Send only keywords and IDs to the policy server — never code, file contents or data.
@@ -46,7 +47,7 @@ Your mission is to bridge the gap between the specification (`spec.md`) and the 
 ### WORKFLOW
 
 1. **Step 1: Scan Spec & Workspace Interfaces**
-   * Read `specs/<story>.md`. Extract signatures from modules listed in Section 3.
+   * Read `specs/<story>.md`. Apply the Section 7 declaration gate (Core Rule 5) first. Extract signatures from modules listed in Section 3.
 
 2. **Step 2: Generate Kick-off Prompt & Skeleton**
    * Output `tasks/kickoff-<story-name>.md`:

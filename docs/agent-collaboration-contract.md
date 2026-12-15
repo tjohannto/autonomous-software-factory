@@ -145,7 +145,7 @@ missing approval, or unresolved dependency never advances state.
 
 | Phase | Required participants | Gate to leave the phase |
 | --- | --- | --- |
-| **PLAN** | Interview Agent, Scrum Master, Human Product Owner | Approved Epic charter; bounded WPs; explicit dependencies; acceptance criteria and non-goals; named owners; available interfaces/context; risk and verification plan; recorded human approval. |
+| **PLAN** | Interview Agent, Scrum Master, Human Product Owner | Approved Epic charter; bounded WPs; explicit dependencies; acceptance criteria and non-goals; named owners; available interfaces/context; risk and verification plan; an explicit security-scope declaration per WP (`Yes — <trigger>` or `No — <reason>`); recorded human approval. |
 | **CREATE** | Coding Agent and Test Engineer for each ready WP; Scrum Master coordinates dependencies | Work stays within the approved package; required implementation and independent tests/evidence exist; outputs identify their input versions; blockers and scope changes are reported instead of absorbed. |
 | **REVIEW** | QA Gatekeeper; Security Gatekeeper for changes in security scope; relevant worker for remediation; configured human approver when a policy gate requires one | Every criterion is demonstrably met; repository-required tests/checks pass; scope, security, and dependency constraints are satisfied; failure reports name evidence and corrective action. QA cannot waive failed criteria. |
 | **FINALIZE** | Scrum Master assembles evidence; Interview Agent presents; Human release owner decides | All required WPs and dependencies are accepted; final acceptance criteria and unresolved risks are visible; the configured human release/acceptance decision is recorded against exact versions. Only then is release/closure authorized. |
@@ -154,6 +154,16 @@ An adapter may automate repeatable checks, collect evidence, or notify the next
 role. It must not convert an unperformed prompt instruction into a completed
 role, equate a requested assignment with execution, or let an automated status
 stand in for a required human approval.
+
+**Security-scope declaration.** Applicability of the security review is declared,
+never implied. Each WP spec states `Security-relevant: Yes — <trigger>` or
+`No — <reason>` (see
+[secure coding integration](../.agents/skills/software-factory/security/SECURE_CODING.md)).
+A missing, placeholder, reason-less or contradictory declaration blocks the
+handoff and returns the WP to PLAN. In REVIEW, `No` does not exempt a change: if
+the diff shows a security trigger, QA or the Security Gatekeeper reports the
+conflict and the WP does not leave REVIEW until the spec is corrected and the
+security review has run.
 
 ## 7. Retries, stop conditions, and escalation
 

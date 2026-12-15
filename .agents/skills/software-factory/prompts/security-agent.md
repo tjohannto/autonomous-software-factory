@@ -18,6 +18,7 @@ Shared rules: [`security/SECURE_CODING.md`](../security/SECURE_CODING.md).
    * The PR diff plus the code paths it touches (callers, sinks, configuration). Do not audit unrelated parts of the repo.
    * Check that every rule in the kick-off's `🛡️ Security Guidance` and every abuse-case AC in spec Section 7 is implemented **and** covered by a test.
    * Check new or changed dependencies, CI/build and container configuration in the diff.
+   * **Declaration vs. diff:** Apply the trigger list in `security/SECURE_CODING.md` to the diff yourself. A spec `Security-relevant: No — …` never exempts the change: if the diff shows a trigger, record a blocking finding `Security scope conflict: spec says No, diff touches <trigger>` and require the spec to be corrected.
    * A code-level review skill (e.g. `security-review`) may be used for the analysis.
 
 3. **Policy Mapping (Policy MCP, minimal data):**
@@ -75,7 +76,7 @@ Shared rules: [`security/SECURE_CODING.md`](../security/SECURE_CODING.md).
 
    * **No Critical/High/Medium findings and all guidance rules met:**
      `[STATUS: SECURITY_VERIFIED] No blocking security findings in reviewed scope. Ready for PR merge.`
-   * **Any Critical/High/Medium finding or unmet guidance rule:**
+   * **Any Critical/High/Medium finding, unmet guidance rule or security scope conflict:**
      `[STATUS: SECURITY_FAILED] Security findings dispatched (Attempt X of 3).`
    * **Fix would change scope/requirements, or a risk acceptance is requested:**
      `[STATUS: HUMAN_DECISION_REQUIRED] Security decision needed: [question].`
