@@ -86,7 +86,8 @@ class RobustInputTests(unittest.TestCase):
     def test_deeply_nested_json_is_skipped(self):
         code, out, _ = run("--log", self.write("[" * 8000 + "]" * 8000 + "\n"), "--since", "2026-12-01", "--until", "2026-12-08")
         self.assertEqual(code, 0)
-        self.assertIn("| malformed JSON | 1 |", out)
+        # Depending on the Python version: RecursionError (caught) or a parsed non-object.
+        self.assertTrue("| malformed JSON | 1 |" in out or "| not a JSON object | 1 |" in out)
 
     def test_days_out_of_range_is_a_usage_error(self):
         for days in ("0", str(fr.MAX_DAYS + 1), "99999999"):

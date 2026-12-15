@@ -81,7 +81,10 @@ class FormatTests(unittest.TestCase):
 
     def test_deeply_nested_json_is_reported_without_traceback(self):
         path = self.write(b"[" * 8000 + b"]" * 8000 + b"\n")
-        self.assertEqual([(f.line, f.message) for f in ct.check_files([path])], [(1, "not valid UTF-8 JSON")])
+        # Depending on the Python version this is a RecursionError (caught) or a non-object entry.
+        findings = ct.check_files([path])
+        self.assertEqual([(f.line, f.rule) for f in findings], [(1, "format")])
+        self.assertIn(findings[0].message, {"not valid UTF-8 JSON", "entry must be a JSON object"})
 
     def test_missing_file_is_reported_without_traceback(self):
         findings = ct.check_files([Path("does/not/exist.jsonl")])
