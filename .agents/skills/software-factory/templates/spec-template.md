@@ -1,5 +1,9 @@
 # Spec: [Feature / Story Name]
 
+> Header: start at `v1` and `pending`. Only a human accepts a spec; record it as `accepted by <name>, <YYYY-MM-DD>, for v<N>`. Any content change after acceptance bumps the version and resets acceptance to `pending`. The Scrum Master packages only a spec accepted for its current version.
+* **Spec version:** v1
+* **Human acceptance:** pending
+
 ## 1. Goal
 [1-2 sentences: Which concrete problem are we solving in this story and why?]
 
