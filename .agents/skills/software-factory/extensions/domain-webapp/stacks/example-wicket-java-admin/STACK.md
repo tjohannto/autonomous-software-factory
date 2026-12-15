@@ -1,6 +1,8 @@
-# Tech-Stack Profile: example Admin App
+# Tech-Stack Profile: Example Admin App
 
-This stack profile specializes the `domain-webapp` overlay for the **example Admin** application — a server-rendered Java 17 enterprise web application for back-office operations.
+> **Example profile (anonymized).** This stack profile illustrates how to specialize the `domain-webapp` overlay for a concrete tech stack. Application names, package names and paths are placeholders, not a real product. Copy and adapt it for your own project.
+
+This stack profile specializes the `domain-webapp` overlay for the **Example Admin App** application — a server-rendered Java 17 enterprise back-office web application.
 
 ---
 
@@ -24,7 +26,7 @@ This stack profile specializes the `domain-webapp` overlay for the **example Adm
 ├── pom.xml                  # Maven build configuration
 ├── database/                # SQL Server schema, stored procedures, functions
 ├── src/main/
-│   ├── java/example/         # Wicket pages, DAOs, models, services, UI components
+│   ├── java/com/example/admin/         # Wicket pages, DAOs, models, services, UI components
 │   ├── resources/           # Properties, Log4j2 configs, Tomcat context XMLs
 │   └── webapp/              # HTML markup, CSS, JS, images, web.xml
 └── src/test/java/           # JUnit test cases and WicketTester suites
@@ -52,7 +54,7 @@ This stack profile specializes the `domain-webapp` overlay for the **example Adm
 3. **Database & Schema Guard:**
    * Any change to data structures must be mirrored in `database/` (SQL Server scripts/stored procedures).
 4. **Excel/Office Reporting (`Apache POI`):**
-   * Reuse existing report generators and POI styles in `example/services/` or `example/reporting/`. Do not reinvent cell styling or workbook creation.
+   * Reuse existing report generators and POI styles in `com/example/admin/services/` or `com/example/admin/reporting/`. Do not reinvent cell styling or workbook creation.
 
 ---
 
@@ -60,9 +62,9 @@ This stack profile specializes the `domain-webapp` overlay for the **example Adm
 
 Read by the QA lean check (`lean-precheck.py --profile` and the `lean-review` skill). The repo's own `.github/lean-profile.md`, if present, takes precedence. Unlisted thresholds use the script defaults.
 
-- helper_dirs: src/main/java/example/util/**, src/main/java/example/base/**, src/main/java/example/report/**, src/main/java/example/dao/**
+- helper_dirs: src/main/java/com/example/admin/util/**, src/main/java/com/example/admin/base/**, src/main/java/com/example/admin/report/**, src/main/java/com/example/admin/dao/**
 - ignore: **/target/**, **/dist/**, doc/**, .github/**, .agents/**, logs/**, *.png, *.jpg, *.gif, *.svg, *.ico
 - docs_allowed: docs/adr/**, specs/**, tasks/**
 
 * Wicket pages/panels need their `.html` markup pair; that is not duplication.
-* Shared helpers live in `example/util` (incl. `util/report`), base classes in `example/base`, SQL Server access in `example/dao`. Check them before accepting a new helper, base class or DAO method.
+* Shared helpers live in `com/example/admin/util` (incl. `util/report`), base classes in `com/example/admin/base`, SQL Server access in `com/example/admin/dao`. Check them before accepting a new helper, base class or DAO method.

@@ -1,4 +1,4 @@
-# Kick-off: [Story Name] (example Admin)
+# Kick-off: [Story Name] (Example Admin App)
 
 ## 🎯 Goal
 [Concise 1-sentence description of the feature, panel, or report]
@@ -13,10 +13,10 @@ public class TargetPanel extends Panel {
 }
 ```
 
-## 🧩 Reusable Admin Components & Services
-* **Existing Wicket Base Classes:** `example.ui.base.BasePage`, `example.ui.components.*`
-* **DAO / Model Services:** `example.services.*`, `example.dao.*`
-* **Reporting:** Existing POI Excel exporters in `example.reporting.*`
+## 🧩 Reusable Admin App Components & Services
+* **Existing Wicket Base Classes:** `com.example.admin.ui.base.BasePage`, `com.example.admin.ui.components.*`
+* **DAO / Model Services:** `com.example.admin.services.*`, `com.example.admin.dao.*`
+* **Reporting:** Existing POI Excel exporters in `com.example.admin.reporting.*`
 
 ## 🔒 Hermetic Environment & Constraints
 * **Build Profile:** `mvn clean install -P test` (Wicket mode: development, uses `test_context.xml`).

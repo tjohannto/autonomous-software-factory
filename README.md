@@ -95,10 +95,11 @@ git push -u origin dev
 ```
 
 #### Step 3: Pick or Create Your Tech-Stack Profile
+The bundled stack profiles are **anonymized examples** (placeholder app and package names). Use them as a starting point:
 * If your project is an **Angular 21 + Play 3** app, activate:  
-  `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-reporting/`
+  `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-angular-play-spa/`
 * If your project is an **Apache Wicket 9 + Java 17** app, activate:  
-  `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-admin-app/`
+  `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-wicket-java-admin/`
 * **For a new stack:** Duplicate one of the stack folders, rename it, and adjust `STACK.md` with your build commands (e.g. `npm test`, `pytest`, `cargo test`) and existing utility paths for "Reuse-First".
 
 #### Step 4: Run Your First Story
@@ -167,19 +168,19 @@ The Software Factory is organized in three distinct architectural layers to elim
 [ Layer 1: domain-webapp ] (Contract-First OpenAPI, Frontend/Backend Role Decoupling)
          ▲
          │ specializes for concrete frameworks
-[ Layer 2: Concrete Tech-Stack Profiles ]
-         ├── example-reporting    (Angular 21 + Play Framework 3 + Jest)
-         └── example-admin-app (Apache Wicket 9.x + Java 17 + Tomcat + WicketTester)
+[ Layer 2: Concrete Tech-Stack Profiles (examples) ]
+         ├── example-angular-play-spa  (Angular 21 + Play Framework 3 + Jest)
+         └── example-wicket-java-admin (Apache Wicket 9.x + Java 17 + Tomcat + WicketTester)
 ```
 
-### Stack Profile 1: `example-reporting` (Modern Reactive SPA + Microservices)
-* **Location:** `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-reporting/`
+### Example Stack Profile 1: `example-angular-play-spa` (Modern Reactive SPA + Microservices)
+* **Location:** `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-angular-play-spa/`
 * **Architecture:** Angular 21 (Standalone components, Signals, Bootstrap 5) + Play Framework 3 (Java 17 / Scala 3, sbt).
 * **Test Tooling:** Jest in `/ui` (`npm test -- --watchAll=false`) and JUnit 5 via `sbt test`.
 * **Domain Guard:** Enforces reuse of `shared-export-utils.ts` (adaptive font scaling, base64 stripping, error re-throwing) and billboard.js patch management.
 
-### Stack Profile 2: `example-admin-app` (Server-Rendered Java Enterprise)
-* **Location:** `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-admin-app/`
+### Example Stack Profile 2: `example-wicket-java-admin` (Server-Rendered Java Enterprise)
+* **Location:** `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-wicket-java-admin/`
 * **Architecture:** Apache Wicket 9.22.0 + Java 17 LTS + Apache Maven (WAR packaging to Apache Tomcat).
 * **Test Tooling:** `WicketTester` + JUnit under `src/test/java/` (`mvn clean install -P test`).
 * **Domain Guard:** 1:1 pairing of Java classes and HTML markup with synchronized `wicket:id` bindings; mandatory `IModel<T>` state detachment to prevent session leaks; parameterized SQL Server DAOs.
@@ -302,16 +303,16 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
                     ├── prompts/
                     │   ├── frontend-agent.md          # Generic UI, a11y, State, Mock APIs
                     │   └── backend-agent.md           # Generic API Compliance, Security, DB Migrations
-                    └── stacks/                        # ⚡ CONCRETE TECH-STACK PROFILES (Layer 2)
-                        ├── example-reporting/          # Angular 21 + Play Framework 3 BI Stack
+                    └── stacks/                        # ⚡ EXAMPLE TECH-STACK PROFILES (Layer 2)
+                        ├── example-angular-play-spa/  # Angular 21 + Play Framework 3 BI Stack
                         │   ├── STACK.md               # Tooling, paths, commands & reuse rules
                         │   ├── templates/
-                        │   │   └── kickoff-example-template.md
+                        │   │   └── kickoff-spa-template.md
                         │   └── prompts/
-                        │       ├── frontend-agent-example.md
-                        │       ├── test-engineer-example.md
+                        │       ├── frontend-agent-angular.md
+                        │       ├── test-engineer-spa.md
                         │       └── backend-agent-play.md
-                        └── example-admin-app/       # Apache Wicket 9.x + Java 17 + Tomcat Stack
+                        └── example-wicket-java-admin/ # Apache Wicket 9.x + Java 17 + Tomcat Stack
                             ├── STACK.md               # Wicket patterns, Maven profiles & SQL Server
                             ├── templates/
                             │   └── kickoff-admin-template.md
