@@ -175,7 +175,7 @@ def read_trace(path: Path, schema: Schema) -> tuple[list[tuple[int, dict]], list
             continue
         try:
             entry = json.loads(line.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
             findings.append(Finding(name, number, "format", "not valid UTF-8 JSON"))
             continue
         if not isinstance(entry, dict):

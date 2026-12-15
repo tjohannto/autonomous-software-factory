@@ -83,6 +83,17 @@ class RobustInputTests(unittest.TestCase):
         text = report([old], budget=None)
         self.assertIn("| BUGFIX | 1 | 0% | 3.0 | 0% | 1 | 0.50 |", text)
 
+    def test_deeply_nested_json_is_skipped(self):
+        code, out, _ = run("--log", self.write("[" * 8000 + "]" * 8000 + "\n"), "--since", "2026-12-01", "--until", "2026-12-08")
+        self.assertEqual(code, 0)
+        self.assertIn("| malformed JSON | 1 |", out)
+
+    def test_days_out_of_range_is_a_usage_error(self):
+        for days in ("0", str(fr.MAX_DAYS + 1), "99999999"):
+            with self.subTest(days=days), self.assertRaises(SystemExit) as raised:
+                run("--log", FIXTURES / "model-eval.jsonl", "--days", days)
+            self.assertEqual(raised.exception.code, 2)
+
     def test_missing_log_exits_one_without_traceback(self):
         code, out, err = run("--log", "does/not/exist.jsonl")
         self.assertEqual((code, out), (1, ""))
@@ -179,6 +190,12 @@ class WorkflowTemplateTests(unittest.TestCase):
         for line in self.text.splitlines():
             if "${{" in line:
                 self.assertRegex(line, env_line)
+
+    def test_actions_are_pinned_to_commit_shas(self):
+        uses = re.findall(r"uses: (\S+)", self.text)
+        self.assertTrue(uses)
+        for ref in uses:
+            self.assertRegex(ref, r"^[\w.-]+/[\w.-]+@[0-9a-f]{40}$")
 
     def test_updates_single_labelled_issue(self):
         self.assertIn('gh issue list --label "$REPORT_LABEL" --state open --limit 1', self.text)

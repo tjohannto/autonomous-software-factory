@@ -31,6 +31,7 @@ from pathlib import Path
 FACTORY = Path(__file__).resolve().parent.parent
 EVAL_SCHEMA = FACTORY / "proxy" / "templates" / "model-eval-schema.json"
 MAX_LINE_BYTES = 64 * 1024
+MAX_DAYS = 3660
 
 MIN_SAMPLE = 5             # work packages of a task type before any suggestion
 ESCALATION_SHARE = 0.6     # share leaving the first ladder step -> start higher
@@ -175,7 +176,7 @@ def read_log(path: Path, start: datetime, end: datetime) -> tuple[list[Call], Co
             continue
         try:
             entry = json.loads(line.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
             skipped["malformed JSON"] += 1
             continue
         call, reason = parse_call(entry)
@@ -347,8 +348,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--days", type=int, default=7, help="window length when --since is not given (default 7)")
     parser.add_argument("--output", type=Path, help="write the report here instead of stdout")
     args = parser.parse_args(argv)
-    if args.days < 1:
-        parser.error("--days must be >= 1")
+    if not 1 <= args.days <= MAX_DAYS:
+        parser.error(f"--days must be between 1 and {MAX_DAYS}")
 
     end = args.until or _date((datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat())
     start = args.since or end - timedelta(days=args.days)

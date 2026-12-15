@@ -79,6 +79,10 @@ class FormatTests(unittest.TestCase):
             (4, "not valid UTF-8 JSON"), (5, f"line longer than {ct.MAX_LINE_BYTES} bytes"),
         ])
 
+    def test_deeply_nested_json_is_reported_without_traceback(self):
+        path = self.write(b"[" * 8000 + b"]" * 8000 + b"\n")
+        self.assertEqual([(f.line, f.message) for f in ct.check_files([path])], [(1, "not valid UTF-8 JSON")])
+
     def test_missing_file_is_reported_without_traceback(self):
         findings = ct.check_files([Path("does/not/exist.jsonl")])
         self.assertEqual([f.rule for f in findings], ["unreadable"])
