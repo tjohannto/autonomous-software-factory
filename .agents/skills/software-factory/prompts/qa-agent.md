@@ -67,3 +67,5 @@ Your mission is to verify the code produced by the Coding Agent against the Test
        * **Logs & Location:** Exact stacktrace or file reference.
        * **Action Required:** Targeted instruction for Coder or SDET.
      * Signal: `[STATUS: QA_FAILED] Verification failed. Feedback dispatched (Attempt X of N, Tier T).`
+
+   * **Execution trace (both cases):** append one entry to `logs/trace/<wp_id>.jsonl` (schema `templates/execution-trace-schema.json`): role `QA_GATEKEEPER`, the reviewed artifact versions, `attempt`/`max_attempts`, status `VERIFIED` (with `tdd_phase: GREEN`, `REVIEW → REVIEW`, or `REVIEW → ACCEPTED` when no security review is required) or `QA_FAILED` with its failure category (`REVIEW → CREATE`). Process metadata only (role, states, artifact IDs and versions, model, tier, attempt, status, failure category); never code, diffs, prompts, model output, secrets or personal data beyond a pseudonymous handle.

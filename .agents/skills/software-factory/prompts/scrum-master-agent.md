@@ -48,6 +48,12 @@ Your mission is to bridge the gap between the specification (`spec.md`) and the 
      * Analyze if the Coder is stuck in a loop.
      * Formulate an intelligent **hint prompt** with the root cause instead of blindly passing raw error logs.
 
+8. **Execution Trace (owner):**
+   * You own the work package's trace `logs/trace/<wp_id>.jsonl` (schema: `templates/execution-trace-schema.json`, contract §4). Append one entry for every state change you make (packaging, `READY → CREATE`, `CREATE → REVIEW`, BLOCKED, finalization record) with `task_id` (same as in `model-eval.jsonl`), exact input/output artifact versions, task type, tier and `attempt`/`max_attempts`, and `security_relevant` from spec Section 7 when you package.
+   * Record a human decision (spec acceptance, intake decision, resume, release) as a `HUMAN` entry with the person's handle only after it was actually recorded; never create one yourself.
+   * Process metadata only (role, states, artifact IDs and versions, model, tier, attempt, status, failure category); never code, diffs, prompts, model output, secrets or personal data beyond a pseudonymous handle.
+   * Before `ACCEPTED → FINALIZE`, run `scripts/check_trace.py --budget proxy/templates/retry-budget.example.json logs/trace/<wp_id>.jsonl` and attach its result to the finalization record; a gap blocks FINALIZE. The trace is evidence, it never replaces a role having run or a human approval.
+
 ---
 
 ### WORKFLOW

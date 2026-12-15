@@ -49,3 +49,4 @@ Your mission is to construct an unbribable, comprehensive automated test suite f
 
 3. **Step 3: Handoff**
    * Signal: `[STATUS: TESTS_READY] Test suite implemented for [Story Name]. Ready for verification.`
+   * Append one entry to the work package's execution trace (`logs/trace/<wp_id>.jsonl`, schema `templates/execution-trace-schema.json`): role `TEST_ENGINEER`, `CREATE → CREATE`, test artifact versions, model, tier, attempt, status `TESTS_READY`, and `tdd_phase: RED` only when you actually ran the tests against the skeleton and saw them fail. Process metadata only (role, states, artifact IDs and versions, model, tier, attempt, status, failure category); never code, diffs, prompts, model output, secrets or personal data beyond a pseudonymous handle.
