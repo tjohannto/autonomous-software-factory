@@ -1,0 +1,15 @@
+{
+  "source": "https://github.com/example-org/autonomous-software-factory.git",
+  "version": "v1.0.0",
+  "assets": {
+    "core": "managed",
+    "prompts": "extended",
+    "templates": "managed",
+    "scripts": "managed",
+    "proxy-templates": "extended",
+    "stacks": "local",
+    "workflows": "local",
+    "lean-review": "managed"
+  },
+  "protected_paths": []
+}

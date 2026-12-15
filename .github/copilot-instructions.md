@@ -4,7 +4,7 @@ These instructions apply to GitHub Copilot (including the Copilot coding agent) 
 
 ## Repository purpose
 
-This repository contains the *Autonomous Software Factory*: a documentation- and prompt-based process kit (Spec-Driven Development, Scrum story slicing, Interface Skeletons, Red-Green TDD, Git governance, LLM cost routing) that teams copy into their own *target repositories*. It also contains a small reference implementation (`src/task_extractor/`) built with that process.
+This repository contains the *Autonomous Software Factory*: a documentation- and prompt-based process kit (Spec-Driven Development, Scrum story slicing, Interface Skeletons, Red-Green TDD, Git governance, LLM cost routing) that teams install into their own *target repositories* as tagged releases via a `.factory.json` manifest and `scripts/sync_factory.py`. It also contains a small reference implementation (`src/task_extractor/`) built with that process.
 
 It does **not** contain an autonomous multi-agent runtime. The agent roles (Interview, Scrum Master, Coding, Test Engineer, QA Gatekeeper, Security Gatekeeper) are defined as prompts and templates; do not describe or implement them as if a running orchestrator existed unless an issue explicitly asks for it.
 
@@ -33,6 +33,7 @@ It does **not** contain an autonomous multi-agent runtime. The agent roles (Inte
 - `.agents/skills/software-factory/` — core factory skill (`SKILL.md`), role prompts, templates, LLM proxy concept, domain/stack extensions.
 - `.agents/skills/lean-review/` — vendored copy of the Lean Reviewer pack; do not edit here, re-copy from the pack.
 - `.agents/skills/novasmart-governance-lab/` — separate governance lab skill; do not modify unless an issue asks for it.
+- Asset groups and their paths for distribution are defined in `.agents/skills/software-factory/scripts/factory_manifest.py`; keep `ASSET_GROUPS` in sync when you add, move or rename factory folders.
 - `specs/` — approved user-story specs (e.g. `specs/01-task-extractor.md`).
 - `src/` — reference application code (Python standard library only).
 - `tests/` — `unittest` test suites.

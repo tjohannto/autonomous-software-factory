@@ -76,11 +76,28 @@ You can integrate this Software Factory into any existing repository in two ways
 
 Follow these steps to equip any existing codebase with the factory:
 
-#### Step 1: Copy the Factory Skill
-Copy the `.agents/` folder from this repo into your target project:
-```bash
-cp -r /path/to/autonomous-software-factory/.agents /path/to/your-repo/
-```
+#### Step 1: Install a Pinned Factory Release (Manifest + Sync)
+The factory is distributed as tagged releases (`vX.Y.Z`). Instead of copying `.agents/`, declare which release and which asset groups your repository uses in a manifest, then let the sync script install them:
+
+1. Copy [`templates/factory-manifest.example.json`](.agents/skills/software-factory/templates/factory-manifest.example.json) to `.factory.json` in your repository root. Set `source` to this repository's https URL and `version` to the release you want.
+2. Choose a mode per asset group:
+
+   | Mode | Sync behavior |
+   | --- | --- |
+   | `managed` | The factory owns the group. A local change to a shipped file, or a file the factory does not ship, is a conflict. |
+   | `extended` | Shipped files are updated; your own additional files in the group are kept. A local change to a shipped file is still a conflict. |
+   | `local` | Never touched by sync (default for groups not listed). |
+
+   Groups: `core` (SKILL.md, security, proxy docs/logic), `prompts`, `templates`, `scripts`, `proxy-templates`, `stacks` (domain extensions and example stacks), `workflows` (spec-validation and factory-gates CI), `lean-review`.
+3. Put project-specific additions into a `local/` folder inside a group (e.g. `.agents/skills/software-factory/prompts/local/`) and list files you deliberately changed in `protected_paths`. Sync never touches either.
+4. Install the pinned release once from a checkout of this repository (later updates use the sync workflow below):
+   ```bash
+   python3 /path/to/autonomous-software-factory/.agents/skills/software-factory/scripts/sync_factory.py --to v1.0.0 --repo /path/to/your-repo
+   ```
+
+**Updating to a new release:** copy [`templates/workflows/factory-sync.example.yml`](.agents/skills/software-factory/templates/workflows/factory-sync.example.yml) to `.github/workflows/factory-sync.yml` and run it with the target tag. It does a three-way update (installed release → your files → target release) and opens a pull request. If any managed file was changed locally, it fails **before** writing anything and lists the conflicts; resolve them (move changes to `local/`, protect the path, or revert) and run it again. Use `--dry-run` locally to preview the plan.
+
+Validate the manifest at any time with `python3 .agents/skills/software-factory/scripts/factory_manifest.py .factory.json`.
 
 #### Step 2: Initialize Governance Directories & Branches
 Ensure your repository has integration branches and operational folders:
@@ -101,7 +118,7 @@ The bundled stack profiles are **anonymized examples** (placeholder app and pack
   `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-angular-play-spa/`
 * If your project is an **Apache Wicket 9 + Java 17** app, activate:  
   `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-wicket-java-admin/`
-* **For a new stack:** Duplicate one of the stack folders, rename it, and adjust `STACK.md` with your build commands (e.g. `npm test`, `pytest`, `cargo test`) and existing utility paths for "Reuse-First".
+* **For a new stack:** Set the `stacks` asset group to `extended` (or `local`) in `.factory.json`, duplicate one of the stack folders, rename it, and adjust `STACK.md` with your build commands (e.g. `npm test`, `pytest`, `cargo test`) and existing utility paths for "Reuse-First".
 
 #### Step 4: Run Your First Story
 Start by calling the **Interview Agent** with your feature idea or voice transcript.
@@ -123,7 +140,7 @@ Follow these bootstrapping steps:
    - Identify existing shared utilities, base components, database access layers, and API clients.
    - List them explicitly as mandatory "Reuse-First" modules.
 3. **Install Factory Assets:**
-   - Clone or copy `.agents/skills/software-factory` into `.agents/skills/software-factory`.
+   - Create `.factory.json` from `templates/factory-manifest.example.json` (pinned release `vX.Y.Z`, `stacks` as `extended` or `local`) and install the assets with `scripts/sync_factory.py --to vX.Y.Z` from a checkout of the factory repository. Do not copy `.agents/` by hand.
    - Create a dedicated stack profile under `.agents/skills/software-factory/extensions/domain-webapp/stacks/<detected-stack>/`:
      - `STACK.md`: Set commands, paths, and package manager constraints.
      - `prompts/`: Tailor coder and SDET prompts to match local conventions.
@@ -135,6 +152,17 @@ Follow these bootstrapping steps:
    - Print a summary of the detected stack, verification commands, and reusable modules.
    - Signal: `[FACTORY_READY] The Autonomous Software Factory is active. Tell me what feature to build!`
 ````
+
+---
+
+### Releasing the Factory (Maintainers)
+
+1. Promote `dev` to `main` through the usual human-approved release PR.
+2. Tag the release commit on `main` with SemVer and push the tag (a human step, never automated):
+   * **MAJOR:** incompatible changes for consumers, e.g. manifest format, asset group names or paths, renamed status signals or spec template sections.
+   * **MINOR:** new rules, prompts, templates or scripts that consumers can adopt without changes.
+   * **PATCH:** fixes and wording changes without new obligations.
+3. Write release notes listing changed asset groups and anything consumers must do (e.g. new spec header fields).
 
 ---
 
@@ -279,6 +307,7 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
 │       ├── tests.yml                                  # CI: Python 3.12 unittest suite for PRs/pushes to dev
 │       ├── spec-validation.yml                        # CI: validates added/changed specs
 │       └── factory-gates.yml                          # CI: checks PR gate evidence (RED/GREEN, security, deps)
+├── .factory.json                                      # (consumer repos only) pinned factory release & asset modes
 ├── specs/                                             # Historic user stories (specs/01-xyz.md)
 ├── logs/                                              # Evaluation & token cost logs (model-eval.jsonl)
 ├── src/                                               # Production application code
@@ -292,12 +321,17 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
             ├── SKILL.md                               # Base skill definition
             ├── scripts/
             │   ├── validate_spec.py                   # Deterministic spec structure validator
-            │   └── check_pr_evidence.py               # Deterministic PR gate-evidence check
+            │   ├── check_pr_evidence.py               # Deterministic PR gate-evidence check
+            │   ├── factory_manifest.py                # Consumer manifest (.factory.json) validator & asset groups
+            │   └── sync_factory.py                    # Fail-closed three-way sync of factory assets to a release
             ├── security/
             │   └── SECURE_CODING.md                   # Secure coding & policy (MCP) integration for build and review
             ├── templates/
             │   ├── spec-template.md                   # Lean spec template with "Code Reuse First"
-            │   └── pr-template.md                     # Audited PR template (TDD, Skeletons, Previews)
+            │   ├── pr-template.md                     # Audited PR template (TDD, Skeletons, Previews)
+            │   ├── factory-manifest.example.json      # Example consumer manifest
+            │   └── workflows/
+            │       └── factory-sync.example.yml       # Example consumer workflow: sync & open a PR
             ├── prompts/
             │   ├── interview-agent.md                 # PO, Epic Decomposer & Vibe Preview Gatekeeper
             │   ├── scrum-master-agent.md              # Interface Architect & Context Optimizer
