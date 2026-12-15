@@ -67,6 +67,13 @@ class TemplateDerivationTests(unittest.TestCase):
         self.assertIn("[Feature / Story Name]", TEMPLATE.placeholders)
         self.assertNotIn("[ ]", TEMPLATE.placeholders)
 
+    def test_bracket_text_in_inline_code_is_not_a_placeholder(self):
+        info = validate_spec.parse_template(
+            "# Spec: [Name]\n## 1. Goal\nA left-over `[...]` placeholder blocks planning.\n"
+        )
+        self.assertIn("[Name]", info.placeholders)
+        self.assertNotIn("[...]", info.placeholders)
+
     def test_unfilled_template_is_invalid(self):
         text = validate_spec.DEFAULT_TEMPLATE.read_text(encoding="utf-8")
         found = set(checks(text))

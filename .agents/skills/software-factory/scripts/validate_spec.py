@@ -30,6 +30,7 @@ TITLE_RE = re.compile(r"^#\s+Spec:\s*(.*?)\s*$")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
 CHECKLIST_RE = re.compile(r"^\s*[-*+]\s+\[[ xX]\]\s+\S")
 BRACKET_RE = re.compile(r"\[([^\[\]\n]+)\](?!\()")
+INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 SECURITY_LINE_RE = re.compile(r"^\s*[-*+]\s+\*\*Security-relevant:\*\*(.*)$")
 SECURITY_VALUE_RE = re.compile(r"^(Yes|No)(?:\s*—\s*|\s+-\s+)(.*)$")
 PLACEHOLDER_IN_VALUE_RE = re.compile(r"\[[^\]]*\]")
@@ -123,7 +124,8 @@ def parse_template(text: str) -> TemplateInfo:
     sections = [TemplateSection(n, t, _keywords(t)) for n, t, _ in headings]
     placeholders: list[str] = []
     for _, line in _iter_lines(text):
-        for match in BRACKET_RE.finditer(line):
+        # Bracket text inside inline code is documentation about placeholders, not a placeholder.
+        for match in BRACKET_RE.finditer(INLINE_CODE_RE.sub("", line)):
             content = match.group(1)
             if content not in CHECKBOX_CONTENT and f"[{content}]" not in placeholders:
                 placeholders.append(f"[{content}]")
