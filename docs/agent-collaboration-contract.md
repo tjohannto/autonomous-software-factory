@@ -122,6 +122,20 @@ A receiver acknowledges the named inputs and scope before acting. If an input
 is absent, stale, contradictory, or outside its approved context, the receiver
 returns a blocker instead of guessing.
 
+**Execution trace (factory policy).** Every handoff, gate verdict and recorded
+human decision appends one entry to the work package's trace
+(`logs/trace/<wp_id>.jsonl`, schema
+`.agents/skills/software-factory/templates/execution-trace-schema.json`): role,
+state transition, exact input and output artifact versions, model and tier,
+attempt X of N, status signal and failure category, linked to
+`model-eval.jsonl` by `task_id`. The Scrum Master owns the trace; the other
+roles append their own entries. Entries hold process metadata only: no code,
+diffs, prompts, model output, secrets or personal data beyond a pseudonymous
+handle. `scripts/check_trace.py` reports gaps (a state reached without its
+roles, GREEN without RED, FINALIZE without human acceptance, attempts beyond
+the budget). The trace makes the chain auditable; like any status, it is
+evidence to check, not proof that a role ran (section 5).
+
 ## 5. Triggers and state transitions
 
 These are process triggers, not platform-specific events. A repository may
@@ -130,8 +144,8 @@ that a role actually ran or produced its required output.
 
 | State / trigger | Who starts the role and when | Required output and transition condition |
 | --- | --- | --- |
-| **INTAKE → PLAN**: a human submits an idea or requests a change | The Human Product Owner starts the Interview Agent to clarify the outcome and why it matters. | Draft Epic charter: outcome, success measures, constraints, non-goals, and open questions. Missing material context returns to INTAKE. |
-| **PLAN**: charter is complete enough for decomposition | The Interview Agent hands the draft to the Scrum Master; the human Product Owner starts/approves planning. | Scrum Master returns a versioned WP map with dependencies, package briefs, interfaces, acceptance criteria, and estimated bounded scope. Human approval of the Epic charter and plan moves it to READY. |
+| **INTAKE → PLAN**: a human submits an idea or requests a change | The Human Product Owner starts the Interview Agent to clarify the outcome and why it matters. | Intake decision **Proceed / Defer / Do not pursue** with a short reason, recorded in the conversation or issue before any repository write; only *Proceed* (or an explicit human request to create named artifacts) leaves INTAKE, *Defer* and *Do not pursue* create no files or branches. Then: draft Epic charter with outcome, success measures, constraints, non-goals, and open questions. Missing material context returns to INTAKE. |
+| **PLAN**: charter is complete enough for decomposition | The Interview Agent hands the draft to the Scrum Master; the human Product Owner starts/approves planning. | Scrum Master returns a versioned WP map with dependencies, package briefs, interfaces, acceptance criteria, and estimated bounded scope. Human approval of the Epic charter and plan, and a recorded human acceptance of each WP spec for its current version, move it to READY. |
 | **READY → CREATE**: an individual WP and all prerequisite outputs are approved | The Scrum Master sends the package handoff. The Test Engineer and Coding Agent are started for that WP; they may work in parallel only after shared interfaces and scope are frozen. | Test Engineer returns tests/verification cases; Coding Agent returns scoped implementation and run evidence. Any interface or requirement change returns to PLAN for approval. |
 | **CREATE → REVIEW**: required WP outputs are submitted | The Scrum Master requests QA review only after both implementation and test/verification artifacts are identified by version. | QA returns a versioned decision and evidence. Pass moves the WP to ACCEPTED; failure returns it to CREATE with specific remediation. |
 | **REVIEW → CREATE**: QA reports a remediable failure | QA starts the bounded rework handoff to the responsible Coding Agent or Test Engineer, with failed criteria and prior attempt number. | A new artifact version and evidence are returned for review. Exhausting the retry budget moves the WP to BLOCKED and escalates to a human. |
@@ -145,7 +159,7 @@ missing approval, or unresolved dependency never advances state.
 
 | Phase | Required participants | Gate to leave the phase |
 | --- | --- | --- |
-| **PLAN** | Interview Agent, Scrum Master, Human Product Owner | Approved Epic charter; bounded WPs; explicit dependencies; acceptance criteria and non-goals; named owners; available interfaces/context; risk and verification plan; an explicit security-scope declaration per WP (`Yes — <trigger>` or `No — <reason>`); recorded human approval. |
+| **PLAN** | Interview Agent, Scrum Master, Human Product Owner | Approved Epic charter; bounded WPs; explicit dependencies; acceptance criteria and non-goals; named owners; available interfaces/context; risk and verification plan; an explicit security-scope declaration per WP (`Yes — <trigger>` or `No — <reason>`); recorded human approval; a recorded human acceptance of each WP spec for its current version. |
 | **CREATE** | Coding Agent and Test Engineer for each ready WP; Scrum Master coordinates dependencies | Work stays within the approved package; required implementation and independent tests/evidence exist; outputs identify their input versions; blockers and scope changes are reported instead of absorbed. |
 | **REVIEW** | QA Gatekeeper; Security Gatekeeper for changes in security scope; relevant worker for remediation; configured human approver when a policy gate requires one | Every criterion is demonstrably met; repository-required tests/checks pass; scope, security, and dependency constraints are satisfied; failure reports name evidence and corrective action. QA cannot waive failed criteria. |
 | **FINALIZE** | Scrum Master assembles evidence; Interview Agent presents; Human release owner decides | All required WPs and dependencies are accepted; final acceptance criteria and unresolved risks are visible; the configured human release/acceptance decision is recorded against exact versions. Only then is release/closure authorized. |
@@ -154,6 +168,13 @@ An adapter may automate repeatable checks, collect evidence, or notify the next
 role. It must not convert an unperformed prompt instruction into a completed
 role, equate a requested assignment with execution, or let an automated status
 stand in for a required human approval.
+
+**Spec acceptance.** A WP spec is accepted only by a human, for one exact
+version: its header records `Spec version: v<N>` and
+`Human acceptance: accepted by <name>, <date>, for v<N>`. Any content change
+after acceptance bumps the version and voids the acceptance. A missing, pending
+or outdated acceptance blocks the handoff (`SPEC_BLOCKED`) and returns the WP to
+PLAN; neither a role's status signal nor an automated check stands in for it.
 
 **Security-scope declaration.** Applicability of the security review is declared,
 never implied. Each WP spec states `Security-relevant: Yes — <trigger>` or

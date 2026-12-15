@@ -25,6 +25,8 @@ This skill provides the reusable foundation for an autonomous, cost-optimized So
 
 * **[LLM-Model Proxy & Cost Router](proxy/PROXY_ARCHITECTURE.md):** Distributes tasks across 3 model tiers (Tier 1: Heavyweight, Tier 2: Workhorse, Tier 3: Utility, plus optional Tier L: Local for low-risk tasks, never for gate decisions) with dynamic escalation and cost/quality logging (`proxy/templates/model-eval-schema.json`).
 * **[Retry Budget](proxy/templates/retry-budget.example.json):** One finite attempt budget per work package and task type, expressed as the same tier escalation ladder the router uses (e.g. code: Tier 2 ×2 → Tier 1 ×2), with a cap on agents' own fix cycles and a no-progress stop; exhausted means BLOCKED for a human. Reference logic: `proxy/retry_budget.py`.
+* **[Execution Trace](templates/execution-trace-schema.json):** One append-only entry per handoff, gate verdict or human decision per work package (role, state transition, artifact versions, model/tier, attempt X of N), linked to the eval log by `task_id`; `scripts/check_trace.py` reports gaps in the handoff chain. Metadata only, never code, prompts, output or personal data beyond a handle.
+* **[Retrospective](scripts/factory_retrospective.py):** Weekly report from `model-eval.jsonl` and traces (pass rates, attempts, escalations, stop reasons, cost, failure categories) with suggestions for tier routing and the retry budget; humans decide. Workflow template: `templates/workflows/factory-retrospective.example.yml`.
 
 ## Autonomous Workflow (Hardened)
 

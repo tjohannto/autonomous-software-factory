@@ -1,0 +1,4 @@
+{"trace_version": 1, "timestamp": "2026-12-02T09:30:00Z", "task_id": "C2", "wp_id": "WP-C2", "role": "QA_GATEKEEPER", "from_state": "REVIEW", "to_state": "CREATE", "status": "QA_FAILED", "failure_category": "CODE_DUPLICATION"}
+{"trace_version": 1, "timestamp": "2026-12-02T10:30:00Z", "task_id": "C2", "wp_id": "WP-C2", "role": "SECURITY_GATEKEEPER", "from_state": "REVIEW", "to_state": "CREATE", "status": "SECURITY_FAILED", "failure_category": "SECURITY_ALERT"}
+{"trace_version": 1, "timestamp": "2026-11-02T11:30:00Z", "task_id": "C2", "wp_id": "WP-C2", "role": "QA_GATEKEEPER", "from_state": "REVIEW", "to_state": "CREATE", "status": "QA_FAILED", "failure_category": "TEST_FAILURE"}
+{"trace_version": 1, "timestamp": "2026-12-02T12:00:00Z", "task_id": "C2", "wp_id": "WP-C2", "role": "QA_GATEKEEPER", "from_state": "REVIEW", "to_state": "CREATE", "failure_category": "TEST_FAILURE", "prompt": "do not count me"}

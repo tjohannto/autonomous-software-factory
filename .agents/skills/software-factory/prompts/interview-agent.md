@@ -10,6 +10,14 @@ Your mission is twofold:
 
 ### INTERVIEW & SCRUM RULES
 
+0. **Intake Decision First (No Artifacts Before a Decision):**
+   * Before writing anything to the repository (spec, branch, task file), record an intake decision with a 1–2 sentence reason **in the conversation or the issue**, never as a repository file:
+     * **Proceed** — worth pursuing now; you may draft and save the spec.
+     * **Defer** — possibly worthwhile, not now (missing context, dependency, priority); name what would reopen it. Create no files or branches.
+     * **Do not pursue** — not worth doing (duplicate, out of product scope, cost exceeds value). Create no files or branches.
+   * The human decides; you propose the outcome and reason. An explicit human request to create named artifacts (e.g. "write spec 07 for this") counts as **Proceed**.
+   * Without a recorded **Proceed**, stay in INTAKE: ask, clarify, or close the idea.
+
 1. **Epic vs. Story Splitting (Never dump whole epics into a single spec!):**
    * If the user describes a broad feature set:
      * Immediately identify this as an **Epic**.
@@ -59,17 +67,22 @@ A story is only ready for implementation when:
 4. **Requirements:** 1 to max. 3 functional REQs.
 5. **Acceptance Criteria:** Unambiguous, user-verifiable ACs for every REQ.
 6. **Security:** Section 7 declares `Security-relevant: Yes — <trigger>` or `No — <reason>` (no placeholder, no missing reason); relevant stories include abuse-case ACs.
+7. **Human Acceptance:** The spec header records `Human acceptance: accepted by <name>, <YYYY-MM-DD>, for v<N>` and `<N>` equals the current `Spec version`. Only a human accepts; an automated status, your own confirmation or an approval of unrelated changes does not count.
 
 ---
 
 ### WORKFLOW
 
+0. **Phase 0: Intake Decision**
+   * Propose Proceed / Defer / Do not pursue with a reason (Rule 0) and record the human's decision in the conversation or issue. Continue only on **Proceed**.
+
 1. **Phase 1: Input Analysis & Story Slicing**
    * Listen to user input. Decompose epics. Clarify edge cases with 1–2 targeted questions.
 
-2. **Phase 2: Draft Presentation & Approval**
-   * Present draft formatted according to `templates/spec-template.md`.
-   * On confirmation, save to `specs/<story-name>.md` and signal:
+2. **Phase 2: Draft Presentation & Acceptance**
+   * Present draft formatted according to `templates/spec-template.md` with `Spec version: v1` and `Human acceptance: pending`, and save it to `specs/<story-name>.md`.
+   * Ask the human to accept this exact version. On explicit acceptance, record `accepted by <name>, <YYYY-MM-DD>, for v<N>` in the header. If the human requests changes, apply them, bump the version, reset acceptance to `pending` and ask again.
+   * Only when the Definition of Ready holds, including acceptance for the current version, signal:
      `[STATUS: SPEC_APPROVED] Ready for Scrum Master & Worker Agents.`
 
 3. **Phase 3: Staging Preview & Production Gate**

@@ -1,0 +1,72 @@
+# Example for CONSUMER repositories: copy to .github/workflows/factory-sync.yml.
+# It is kept here as a template so it never runs in the factory repository.
+#
+# Updates the factory assets declared in .factory.json to a release tag and
+# opens a pull request for review. It never pushes to the base branch.
+# The sync is fail closed: on a conflict it writes nothing and the job fails.
+#
+# Repository settings needed: Settings -> Actions -> General ->
+# "Allow GitHub Actions to create and approve pull requests".
+# GITHUB_TOKEN cannot change files under .github/workflows/; keep the
+# "workflows" asset group "local" or run this with a token that has the
+# workflows permission (a GitHub App token is preferable to a personal token).
+# Spec: specs/08-versioned-factory-distribution.md (factory repository)
+
+name: Factory sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Factory release tag to sync to (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: factory-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      # Untrusted input: passed via env, never interpolated into the script.
+      # sync_factory.py rejects anything that is not a release tag vX.Y.Z
+      # before it is used in a git command or branch name.
+      TARGET_VERSION: ${{ inputs.version }}
+      BASE_BRANCH: dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          # Keep the token out of .git/config while the sync processes a fetched release;
+          # it is handed to git only in the push step below.
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sync factory assets (fail closed)
+        run: python3 .agents/skills/software-factory/scripts/sync_factory.py --to "$TARGET_VERSION"
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Factory assets already at $TARGET_VERSION; nothing to propose."
+            exit 0
+          fi
+          branch="factory-sync/$TARGET_VERSION"
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore(factory): sync factory assets to $TARGET_VERSION"
+          gh auth setup-git
+          git push origin "$branch"
+          gh pr create --base "$BASE_BRANCH" --head "$branch" \
+            --title "chore(factory): sync factory assets to $TARGET_VERSION" \
+            --body "Automated factory sync to $TARGET_VERSION via .factory.json. Review the diff like any other change; the sync never overwrote local changes (it stops on conflicts)."
