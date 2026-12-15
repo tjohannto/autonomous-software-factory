@@ -29,6 +29,14 @@ The Interview Agent marks a story as security-relevant (spec Section 7) if it to
 
 If unsure, mark it relevant — the cost is a few tool calls.
 
+**Declaration is mandatory and blocking.** Spec Section 7 contains exactly one line
+`* **Security-relevant:** Yes — <trigger>` or `* **Security-relevant:** No — <reason>` (` - ` is accepted
+instead of `—`); `No` needs a reason as well. A missing line, an empty reason, a template placeholder
+`[...]`, or a `No` that contradicts the spec content (e.g. auth, untrusted input, personal data, new
+dependency) never implies an exemption: the Scrum Master returns the story to PLAN. `No` also never
+exempts a change from the gates' own trigger check — if the diff shows a trigger, QA and the Security
+Gatekeeper report the conflict and block until the spec is corrected and the security review has run.
+
 ---
 
 ## 2. Role responsibilities
@@ -37,8 +45,8 @@ If unsure, mark it relevant — the cost is a few tool calls.
 
 | Role | What it does | Policy tools (if available) |
 | --- | --- | --- |
-| **Interview Agent** | Fills spec Section 7 (security relevance, data classification, abuse cases as ACs). | — |
-| **Scrum Master** | Resolves applicable requirements **once per story** and packages only IDs + short guidance into the kick-off (`🛡️ Security Guidance`). Keeps context small. | `search_requirements` → `get_requirement_with_guides`; `list_guide_topics` / `search_guide` (phases `plan_design`, `coding`) |
+| **Interview Agent** | Fills spec Section 7 (security relevance with trigger or reason, data classification, abuse cases as ACs); asks the human when unsure instead of defaulting to `No`. | — |
+| **Scrum Master** | Refuses to package a story whose security declaration is missing, a placeholder or contradicts the spec (returns it to PLAN). Resolves applicable requirements **once per story** and packages only IDs + short guidance into the kick-off (`🛡️ Security Guidance`). Keeps context small. | `search_requirements` → `get_requirement_with_guides`; `list_guide_topics` / `search_guide` (phases `plan_design`, `coding`) |
 | **Coding Agent** | Implements following the referenced guide topics; may look up a specific topic when implementing a sensitive construct. | `get_guide`, `search_guide` |
 | **Test Engineer** | Derives negative / abuse-case tests from the security ACs and compliance criteria (e.g. unauthorized access denied, malformed input rejected, no secrets in logs). | `list_compliance_criteria`, `get_guides_for_criteria` (phase `test_release`) |
 
@@ -46,8 +54,8 @@ If unsure, mark it relevant — the cost is a few tool calls.
 
 | Role | What it does | Policy tools (if available) |
 | --- | --- | --- |
-| **QA Gatekeeper** | Keeps the fast deterministic screen (secrets, `eval`, unsafe shell). | — |
-| **Security Gatekeeper** | Reviews the PR diff for vulnerabilities with code evidence, maps each finding to policy, checks that the kick-off's security guidance was implemented, and returns a verdict. See [`prompts/security-agent.md`](../prompts/security-agent.md). | `get_data_last_update`, `map_finding_to_policy`, `get_guides_for_cwe`, `get_bam_for_requirement` |
+| **QA Gatekeeper** | Keeps the fast deterministic screen (secrets, `eval`, unsafe shell); blocks when the spec says `No` but the diff shows a trigger. | — |
+| **Security Gatekeeper** | Reviews the PR diff for vulnerabilities with code evidence, maps each finding to policy, checks that the kick-off's security guidance was implemented, reports a spec `No` that the diff contradicts as blocking, and returns a verdict. See [`prompts/security-agent.md`](../prompts/security-agent.md). | `get_data_last_update`, `map_finding_to_policy`, `get_guides_for_cwe`, `get_bam_for_requirement` |
 
 ---
 

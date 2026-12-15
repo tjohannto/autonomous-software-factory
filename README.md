@@ -16,6 +16,7 @@ A modular, evolvable Software Factory enabling software engineers to build and o
    * No arbitrary runtime package installations. Strict diff inspection rejects PRs if existing functions are duplicated or undeclared dependencies are introduced.
 5. **Economic Efficiency via LLM-Model Proxy:**
    * Three-tier routing (Tier 1: Heavyweight, Tier 2: Workhorse, Tier 3: Fast/Utility). Always starts with the most economical model and escalates only when edge cases fail.
+   * **Finite retry budget:** every task type has one escalation ladder (e.g. code: Tier 2 ×2 → Tier 1 ×2) in [`retry-budget.example.json`](.agents/skills/software-factory/proxy/templates/retry-budget.example.json). Coders cap their own fix cycles per attempt, a repeated identical failure escalates early, and an exhausted budget stops the work package for a human decision.
 6. **Vibe Coder Preview Gate (Human-in-the-Loop Release):**
    * Staging changes (`dev`) are presented as an interactive preview or CLI demo to the human Vibe Coder before any promotion to Production (`main`).
 
@@ -232,6 +233,14 @@ Security is handled in two places, both described in [`security/SECURE_CODING.md
 * **Policy source (optional):** an MCP server such as `secure-coding-isms` (Bertelsmann ISMS + Arvato Systems Secure Coding Guide). Only IDs/keywords are sent — never code. Without it, artifacts say `Policy guidance: NOT CHECKED`.
 * **Credentials:** never in the repo — use a keychain-backed `headersHelper`, an env placeholder, a VS Code input prompt or a CI secret.
 * Results are guidance, **not a compliance approval**; risk acceptance stays a human decision.
+* **Security scope is declared, never implied:** every spec's Section 7 states `Security-relevant: Yes — <trigger>` or `No — <reason>`. A missing, placeholder or contradictory declaration returns the story to PLAN, and a `No` never exempts a diff from the QA / Security Gatekeeper trigger check.
+
+## 🚦 Deterministic Gate Checks (CI)
+
+Two stdlib-only scripts back the prompt-based gates with checks that run on every PR to `dev`. They verify that evidence exists; they never stand in for a role having run or for a human approval (see `docs/agent-collaboration-contract.md` §6).
+
+* **Spec validation** ([`spec-validation.yml`](.github/workflows/spec-validation.yml)): `.agents/skills/software-factory/scripts/validate_spec.py` checks added or changed specs against the structure of `templates/spec-template.md` — file name `NN-slug.md`, `# Spec:` title, all numbered sections, at least one acceptance-criteria checklist item, no leftover template placeholders, and exactly one valid `Security-relevant` line. Specs 01–02 predate the template and are not re-checked. Manual use: `python3 .agents/skills/software-factory/scripts/validate_spec.py specs/03-*.md`.
+* **Gate evidence** ([`factory-gates.yml`](.github/workflows/factory-gates.yml)): `.agents/skills/software-factory/scripts/check_pr_evidence.py` reads the PR body. For PRs that change `src/` or a dependency manifest, or reference a spec, it requires an existing `specs/*.md`, real RED and GREEN test evidence, a Security Gatekeeper verdict (`PASS`, `BLOCKED` fails, `NOT CHECKED (<reason>)` fails for security-relevant specs) and declared new dependencies. The markers are in `templates/pr-template.md`. Other PRs are skipped.
 
 ## 🏠 Optional: Local LLM Tier
 
@@ -265,7 +274,10 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
 │   ├── copilot-instructions.md                        # Copilot coding-agent instructions for this repo
 │   ├── ISSUE_TEMPLATE/factory-change.yml              # Issue form for factory-repo changes
 │   ├── pull_request_template.md                       # PR template (summary, issue, evidence, docs)
-│   └── workflows/tests.yml                            # CI: Python 3.12 unittest suite for PRs/pushes to dev
+│   └── workflows/
+│       ├── tests.yml                                  # CI: Python 3.12 unittest suite for PRs/pushes to dev
+│       ├── spec-validation.yml                        # CI: validates added/changed specs
+│       └── factory-gates.yml                          # CI: checks PR gate evidence (RED/GREEN, security, deps)
 ├── specs/                                             # Historic user stories (specs/01-xyz.md)
 ├── logs/                                              # Evaluation & token cost logs (model-eval.jsonl)
 ├── src/                                               # Production application code
@@ -277,6 +289,9 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
         │   └── scripts/lean-precheck.py               # Deterministic diff signals (QA Step 3)
         └── software-factory/
             ├── SKILL.md                               # Base skill definition
+            ├── scripts/
+            │   ├── validate_spec.py                   # Deterministic spec structure validator
+            │   └── check_pr_evidence.py               # Deterministic PR gate-evidence check
             ├── security/
             │   └── SECURE_CODING.md                   # Secure coding & policy (MCP) integration for build and review
             ├── templates/
@@ -291,9 +306,11 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
             │   ├── security-agent.md                  # Security Gatekeeper (PR security review & policy mapping)
             │   └── git-governance.md                  # Lifecycle, Conventional Commits & Release Rules
             ├── proxy/                                 # 💰 LLM PROXY & COST CONTROLLING
-            │   ├── PROXY_ARCHITECTURE.md              # 3-Tier routing (+ optional Tier L) & escalation concept
+            │   ├── PROXY_ARCHITECTURE.md              # 3-Tier routing (+ optional Tier L), escalation & retry budget
+            │   ├── retry_budget.py                    # Retry budget check & next-step reference logic
             │   └── templates/
             │       ├── model-eval-schema.json         # JSON schema for token costs & QA tracking
+            │       ├── retry-budget.example.json      # Escalation ladder & attempt budget per task type
             │       └── routing-local.example.yaml     # Optional local-LLM (Tier L) routing template
             └── extensions/                            # 🚀 MODULAR DOMAIN OVERLAYS (Layer 1)
                 └── domain-webapp/
@@ -329,7 +346,7 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
 | :--- | :--- | :--- |
 | **Interview Agent** | Product Owner, Epic Decomposer, Preview Gatekeeper | Slices stories to max. 1–3 REQs; obtains human sign-off on staging preview before `main` release. |
 | **Scrum Master Agent** | Interface Architect & Context Optimizer | **Publishes Interface Skeletons** before parallel execution; locks dependencies; keeps context <3k tokens. |
-| **LLM Proxy & Router** | Cost & Quality Optimization | Start at cheapest tier (Workhorse/Local); dynamically escalate to Tier 1 on failures. |
+| **LLM Proxy & Router** | Cost & Quality Optimization | Start at cheapest tier (Workhorse/Local); escalate along the task type's ladder within a finite retry budget. |
 | **Coding Agent** | Application code implementation | **Follow Skeleton & Reuse First:** Search workspace before creating files; never write own tests. |
 | **Test Engineer Agent** | Test suite, AC coverage, edge cases | **Target Skeleton Signatures:** Never write app code; test objectively against the spec. |
 | **QA Gatekeeper** | TDD Certifier, Test Runner, Anti-Duplication Guard | **Red-Green TDD:** Confirm tests fail on stubs first, then pass on implementation; verify zero duplicates. |
