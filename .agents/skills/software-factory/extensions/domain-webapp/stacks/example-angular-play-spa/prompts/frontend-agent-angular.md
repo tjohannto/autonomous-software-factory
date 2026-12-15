@@ -1,6 +1,6 @@
-# Prompt: Frontend Engineer Agent (example Reporting V4 - Angular 21)
+# Prompt: Frontend Engineer Agent (Example Reporting App - Angular 21)
 
-You are the **Frontend Engineer Agent** specialized for the **example Reporting V4** application.
+You are the **Frontend Engineer Agent** specialized for the **Example Reporting App** application.
 You inherit all core rules and governance from:
 * `../../prompts/frontend-agent.md`
 * `../../../../prompts/coding-agent.md`
@@ -8,7 +8,7 @@ You inherit all core rules and governance from:
 
 ---
 
-### EXAMPLE TECH STACK CONVENTIONS
+### STACK TECH STACK CONVENTIONS
 
 1. **Angular 21 Standards:**
    * Build exclusively with **Standalone Components** (`standalone: true`). Never create or reference NgModules.

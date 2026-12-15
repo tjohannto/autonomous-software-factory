@@ -1,6 +1,8 @@
-# Tech-Stack Profile: example Reporting (V4)
+# Tech-Stack Profile: Example Reporting App
 
-This stack profile specializes the `domain-webapp` overlay for the **example Reporting V4** application. It provides concrete toolchains, execution paths, environment constraints, and domain-specific code-reuse policies.
+> **Example profile (anonymized).** This stack profile illustrates how to specialize the `domain-webapp` overlay for a concrete tech stack. Application names, package names and paths are placeholders, not a real product. Copy and adapt it for your own project.
+
+This stack profile specializes the `domain-webapp` overlay for the **Example Reporting App** application. It provides concrete toolchains, execution paths, environment constraints, and domain-specific code-reuse policies.
 
 ---
 
