@@ -232,6 +232,14 @@ Security is handled in two places, both described in [`security/SECURE_CODING.md
 * **Policy source (optional):** an MCP server such as `secure-coding-isms` (Bertelsmann ISMS + Arvato Systems Secure Coding Guide). Only IDs/keywords are sent — never code. Without it, artifacts say `Policy guidance: NOT CHECKED`.
 * **Credentials:** never in the repo — use a keychain-backed `headersHelper`, an env placeholder, a VS Code input prompt or a CI secret.
 * Results are guidance, **not a compliance approval**; risk acceptance stays a human decision.
+* **Security scope is declared, never implied:** every spec's Section 7 states `Security-relevant: Yes — <trigger>` or `No — <reason>`. A missing, placeholder or contradictory declaration returns the story to PLAN, and a `No` never exempts a diff from the QA / Security Gatekeeper trigger check.
+
+## 🚦 Deterministic Gate Checks (CI)
+
+Two stdlib-only scripts back the prompt-based gates with checks that run on every PR to `dev`. They verify that evidence exists; they never stand in for a role having run or for a human approval (see `docs/agent-collaboration-contract.md` §6).
+
+* **Spec validation** ([`spec-validation.yml`](.github/workflows/spec-validation.yml)): `.agents/skills/software-factory/scripts/validate_spec.py` checks added or changed specs against the structure of `templates/spec-template.md` — file name `NN-slug.md`, `# Spec:` title, all numbered sections, at least one acceptance-criteria checklist item, no leftover template placeholders, and exactly one valid `Security-relevant` line. Specs 01–02 predate the template and are not re-checked. Manual use: `python3 .agents/skills/software-factory/scripts/validate_spec.py specs/03-*.md`.
+* **Gate evidence** ([`factory-gates.yml`](.github/workflows/factory-gates.yml)): `.agents/skills/software-factory/scripts/check_pr_evidence.py` reads the PR body. For PRs that change `src/` or a dependency manifest, or reference a spec, it requires an existing `specs/*.md`, real RED and GREEN test evidence, a Security Gatekeeper verdict (`PASS`, `BLOCKED` fails, `NOT CHECKED (<reason>)` fails for security-relevant specs) and declared new dependencies. The markers are in `templates/pr-template.md`. Other PRs are skipped.
 
 ## 🏠 Optional: Local LLM Tier
 
@@ -265,7 +273,10 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
 │   ├── copilot-instructions.md                        # Copilot coding-agent instructions for this repo
 │   ├── ISSUE_TEMPLATE/factory-change.yml              # Issue form for factory-repo changes
 │   ├── pull_request_template.md                       # PR template (summary, issue, evidence, docs)
-│   └── workflows/tests.yml                            # CI: Python 3.12 unittest suite for PRs/pushes to dev
+│   └── workflows/
+│       ├── tests.yml                                  # CI: Python 3.12 unittest suite for PRs/pushes to dev
+│       ├── spec-validation.yml                        # CI: validates added/changed specs
+│       └── factory-gates.yml                          # CI: checks PR gate evidence (RED/GREEN, security, deps)
 ├── specs/                                             # Historic user stories (specs/01-xyz.md)
 ├── logs/                                              # Evaluation & token cost logs (model-eval.jsonl)
 ├── src/                                               # Production application code
@@ -277,6 +288,9 @@ Both files are byte-identical copies of the standalone **Lean Reviewer** pack, w
         │   └── scripts/lean-precheck.py               # Deterministic diff signals (QA Step 3)
         └── software-factory/
             ├── SKILL.md                               # Base skill definition
+            ├── scripts/
+            │   ├── validate_spec.py                   # Deterministic spec structure validator
+            │   └── check_pr_evidence.py               # Deterministic PR gate-evidence check
             ├── security/
             │   └── SECURE_CODING.md                   # Secure coding & policy (MCP) integration for build and review
             ├── templates/
