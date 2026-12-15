@@ -61,7 +61,7 @@ SOURCE_RE = re.compile(r"^https://[A-Za-z0-9.-]+(?::\d+)?/[A-Za-z0-9._~/-]+$")
 
 
 def is_valid_version(value: object) -> bool:
-    return isinstance(value, str) and bool(VERSION_RE.match(value))
+    return isinstance(value, str) and bool(VERSION_RE.fullmatch(value))
 
 
 def path_error(value: object) -> str | None:
@@ -84,7 +84,7 @@ def validate_manifest(data: object) -> list[str]:
     errors = [f"unknown key '{key}'" for key in sorted(set(data) - KEYS)]
 
     source = data.get("source")
-    if not isinstance(source, str) or not SOURCE_RE.match(source) or ".." in source:
+    if not isinstance(source, str) or not SOURCE_RE.fullmatch(source) or ".." in source:
         errors.append("source must be an https URL without credentials, query or '..'")
 
     if not is_valid_version(data.get("version")):

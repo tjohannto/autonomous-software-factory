@@ -183,8 +183,60 @@ class SyncFactoryTest(unittest.TestCase):
         self.assertIn("symlink", out)
         self.assertEqual(self.snapshot(), before)
 
+    def test_planted_temp_symlink_is_not_written_through(self):
+        # Security review finding 1 (CWE-59): extended group, planted sibling symlink.
+        outside = Path(self._tmp.name) / "victim.txt"
+        outside.write_text("victim\n", encoding="utf-8")
+        outside.chmod(0o600)
+        target = self.repo / F / "templates/t.md"
+        for name in ("t.md.factory-sync.tmp", ".t.md.factory-sync"):
+            (target.parent / name).symlink_to(outside)
+        code, out = self.sync("v2.0.0")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(outside.read_text(encoding="utf-8"), "victim\n")
+        self.assertEqual(outside.stat().st_mode & 0o777, 0o600)
+        self.assertFalse(target.is_symlink())
+        self.assertEqual(self.read(F + "templates/t.md"), "t2\n")
+
+    def test_symlinked_manifest_is_rejected(self):
+        # Security review finding 2 (CWE-59).
+        outside = Path(self._tmp.name) / "outside.json"
+        manifest = self.repo / ".factory.json"
+        manifest.rename(outside)
+        manifest.symlink_to(outside)
+        before = outside.read_bytes()
+        code, out = self.sync("v2.0.0")
+        self.assertEqual(code, 1)
+        self.assertIn("symlink", out)
+        self.assertEqual(outside.read_bytes(), before)
+        self.assertEqual(self.read(F + "prompts/a.md"), "a1\n")
+
+    def test_symlinked_consumer_folder_is_a_conflict(self):
+        # Security review finding 4: target under a symlinked folder.
+        outside = Path(self._tmp.name) / "outside-prompts"
+        prompts = self.repo / F / "prompts"
+        shutil.move(str(prompts), str(outside))
+        prompts.symlink_to(outside, target_is_directory=True)
+        before = {p.name: p.read_bytes() for p in outside.iterdir()}
+        code, out = self.sync("v2.0.0")
+        self.assertEqual(code, 1)
+        self.assertIn("symlink", out)
+        self.assertEqual({p.name: p.read_bytes() for p in outside.iterdir()}, before)
+
+    def test_symlinked_source_folder_is_rejected(self):
+        # Security review finding 4: directory symlink in the source release.
+        (self.source / F / "prompts/sub").symlink_to("/etc", target_is_directory=True)
+        git(self.source, "add", "-A")
+        git(self.source, "commit", "-q", "-m", "dir link")
+        git(self.source, "tag", "v3.0.0")
+        before = self.snapshot()
+        code, out = self.sync("v3.0.0")
+        self.assertEqual(code, 1)
+        self.assertIn("symlink", out)
+        self.assertEqual(self.snapshot(), before)
+
     def test_invalid_target_and_unknown_tag(self):
-        for target in ("--upload-pack=touch x", "main", "../v1.0.0"):
+        for target in ("--upload-pack=touch x", "main", "../v1.0.0", "v2.0.0\n"):
             with self.subTest(target=target):
                 code, out = self.sync(target)
                 self.assertEqual(code, 1)

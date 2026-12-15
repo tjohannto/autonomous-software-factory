@@ -25,6 +25,7 @@ Exit code: 0 on success or nothing to do, 1 on conflicts or errors, 2 for usage 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import subprocess
@@ -179,17 +180,42 @@ def build_plan(repo: Path, manifest: dict, base_tree: Path, target_tree: Path) -
     return plan
 
 
+def write_file_safely(path: Path, data: bytes, mode: int = 0o644) -> None:
+    """Write via a fresh temp file in the same folder and an atomic rename.
+
+    mkstemp creates the temp file exclusively (O_CREAT | O_EXCL), so a planted
+    file or symlink can never be written through; os.replace then swaps the
+    path itself, never a symlink's target.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".factory-sync")
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            os.fchmod(handle.fileno(), mode)
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
+
+
 def apply_plan(repo: Path, plan: Plan) -> None:
     for rel, upstream in plan.writes.items():
-        path = repo / rel
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".factory-sync.tmp")
-        tmp.write_bytes(upstream.data)
-        mode = 0o755 if upstream.executable else 0o644
-        os.chmod(tmp, mode)
-        os.replace(tmp, path)
+        write_file_safely(repo / rel, upstream.data, 0o755 if upstream.executable else 0o644)
     for rel in plan.deletes:
         (repo / rel).unlink()
+
+
+def _manifest_through_symlink(repo: Path, manifest_path: Path) -> bool:
+    """True if the manifest is a symlink or, inside the repository, lies under one."""
+    if manifest_path.is_symlink():
+        return True
+    try:
+        rel = manifest_path.relative_to(repo)
+    except ValueError:
+        return False
+    return _symlink_component(repo, rel.as_posix()) is not None
 
 
 def _print_plan(plan: Plan, out) -> None:
@@ -211,7 +237,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     repo = args.repo.resolve()
-    manifest_path = args.manifest or repo / ".factory.json"
+    manifest_path = (args.manifest or repo / ".factory.json").absolute()
+    if _manifest_through_symlink(repo, manifest_path):
+        print(f"error: {manifest_path}: manifest must not be or lie under a symlink", file=sys.stderr)
+        return 1
     manifest, errors = fm.load_manifest(manifest_path)
     if errors:
         for error in errors:
@@ -226,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
         local = Path(args.source)
         if local.is_dir():
             source = str(local.resolve())
-        elif fm.SOURCE_RE.match(args.source):
+        elif fm.SOURCE_RE.fullmatch(args.source):
             source = args.source
         else:
             print("error: --source must be an https URL or an existing directory", file=sys.stderr)
@@ -258,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
     apply_plan(repo, plan)
     if args.target != installed:
         manifest["version"] = args.target
-        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        write_file_safely(manifest_path, (json.dumps(manifest, indent=2) + "\n").encode("utf-8"))
     print(f"{len(plan.writes)} written, {len(plan.deletes)} deleted; manifest at {args.target}.")
     return 0
 

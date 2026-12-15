@@ -44,7 +44,7 @@ class ValidateManifestTest(unittest.TestCase):
         self.assertRejected(manifest(assets={"prompts": "mirror"}), "invalid mode")
 
     def test_unpinned_versions(self):
-        for version in ("^1.2.0", "1.2.0", "v1.2", "main", "latest", "v1.2.x", "--upload-pack=x", "", None):
+        for version in ("^1.2.0", "1.2.0", "v1.2", "main", "latest", "v1.2.x", "--upload-pack=x", "v1.2.3\n", "", None):
             with self.subTest(version=version):
                 self.assertRejected(manifest(version=version), "pinned release tag")
 
@@ -59,6 +59,7 @@ class ValidateManifestTest(unittest.TestCase):
             "ext::sh -c touch% /tmp/pwned",
             "https://github.com/x/../y.git",
             "--upload-pack=x",
+            "https://github.com/x/y.git\n",
         ):
             with self.subTest(source=source):
                 self.assertRejected(manifest(source=source), "source must be an https URL")
