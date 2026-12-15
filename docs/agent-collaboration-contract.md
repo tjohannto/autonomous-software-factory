@@ -79,6 +79,7 @@ for clarification rather than splitting speculatively.
 | Test Engineer | Derives independent tests and verification cases from the approved requirements and interfaces; returns test artifacts and results. | Change application code or weaken acceptance criteria to make tests pass. |
 | Coding Agent | Implements only the assigned WP against its approved contract and returns the implementation and verification evidence requested. | Write or alter acceptance criteria, approve its own work, or take out-of-scope actions. |
 | QA Gatekeeper | Independently checks the requested evidence against acceptance criteria, verification policy, security/reuse constraints, and scope; returns a pass or actionable failure report. | Repair the work it is reviewing or waive a failed gate. |
+| Security Gatekeeper | After QA's pass, independently reviews the change for vulnerabilities with code evidence, checks the agreed security guidance and abuse cases, maps findings to policy references where a policy source is available, and returns a pass or actionable failure report. | Repair the work it is reviewing, waive or accept a security risk (human-only), or present its result as a compliance approval. |
 | Human release owner | Makes the configured human-only final acceptance/release decision after required evidence and approvals exist. This may be the Product Owner or maintainer. | Treat a green automated check as release authorization. |
 
 One person or tool may perform more than one role in a small repository, but
@@ -144,15 +145,25 @@ missing approval, or unresolved dependency never advances state.
 
 | Phase | Required participants | Gate to leave the phase |
 | --- | --- | --- |
-| **PLAN** | Interview Agent, Scrum Master, Human Product Owner | Approved Epic charter; bounded WPs; explicit dependencies; acceptance criteria and non-goals; named owners; available interfaces/context; risk and verification plan; recorded human approval. |
+| **PLAN** | Interview Agent, Scrum Master, Human Product Owner | Approved Epic charter; bounded WPs; explicit dependencies; acceptance criteria and non-goals; named owners; available interfaces/context; risk and verification plan; an explicit security-scope declaration per WP (`Yes — <trigger>` or `No — <reason>`); recorded human approval. |
 | **CREATE** | Coding Agent and Test Engineer for each ready WP; Scrum Master coordinates dependencies | Work stays within the approved package; required implementation and independent tests/evidence exist; outputs identify their input versions; blockers and scope changes are reported instead of absorbed. |
-| **REVIEW** | QA Gatekeeper; relevant worker for remediation; configured human approver when a policy gate requires one | Every criterion is demonstrably met; repository-required tests/checks pass; scope, security, and dependency constraints are satisfied; failure reports name evidence and corrective action. QA cannot waive failed criteria. |
+| **REVIEW** | QA Gatekeeper; Security Gatekeeper for changes in security scope; relevant worker for remediation; configured human approver when a policy gate requires one | Every criterion is demonstrably met; repository-required tests/checks pass; scope, security, and dependency constraints are satisfied; failure reports name evidence and corrective action. QA cannot waive failed criteria. |
 | **FINALIZE** | Scrum Master assembles evidence; Interview Agent presents; Human release owner decides | All required WPs and dependencies are accepted; final acceptance criteria and unresolved risks are visible; the configured human release/acceptance decision is recorded against exact versions. Only then is release/closure authorized. |
 
 An adapter may automate repeatable checks, collect evidence, or notify the next
 role. It must not convert an unperformed prompt instruction into a completed
 role, equate a requested assignment with execution, or let an automated status
 stand in for a required human approval.
+
+**Security-scope declaration.** Applicability of the security review is declared,
+never implied. Each WP spec states `Security-relevant: Yes — <trigger>` or
+`No — <reason>` (see
+[secure coding integration](../.agents/skills/software-factory/security/SECURE_CODING.md)).
+A missing, placeholder, reason-less or contradictory declaration blocks the
+handoff and returns the WP to PLAN. In REVIEW, `No` does not exempt a change: if
+the diff shows a security trigger, QA or the Security Gatekeeper reports the
+conflict and the WP does not leave REVIEW until the spec is corrected and the
+security review has run.
 
 ## 7. Retries, stop conditions, and escalation
 
@@ -165,6 +176,15 @@ stand in for a required human approval.
 - The receiving repository may set a smaller or larger local retry budget by
   gate/role in its policy. It must define counting and escalation. A missing
   value uses the default; an exhausted budget always pauses for human review.
+- **Factory policy:** this repository defines its local budget in
+  `.agents/skills/software-factory/proxy/templates/retry-budget.example.json`.
+  The budget counts per work package and is shared by the QA and Security
+  gates; the Scrum Master owns the counter. Each task type has an escalation
+  ladder of model tiers (code tasks: Tier 2 twice, then Tier 1 twice, i.e. the
+  default three rework retries), a repeated identical failure ends a tier
+  early, producing agents cap their own fix cycles per attempt, and an
+  exhausted budget, no progress on the last tier or the optional cost cap
+  marks the work package BLOCKED.
 - Stop immediately for unclear or contradictory requirements, missing approval,
   unsafe/unauthorized action, suspected secret exposure, broken dependency
   contract, or proposed material scope change. Do not retry around a permission
@@ -219,6 +239,8 @@ intended use:
   [Coding prompt](../.agents/skills/software-factory/prompts/coding-agent.md),
   [Test Engineer prompt](../.agents/skills/software-factory/prompts/test-engineer-agent.md),
   [QA prompt](../.agents/skills/software-factory/prompts/qa-agent.md),
+  [Security Gatekeeper prompt](../.agents/skills/software-factory/prompts/security-agent.md),
+  [secure coding integration](../.agents/skills/software-factory/security/SECURE_CODING.md),
   [Git governance guide](../.agents/skills/software-factory/prompts/git-governance.md),
   and [PR template](../.agents/skills/software-factory/templates/pr-template.md).
 - **Target state:** this collaboration contract describes the desired common

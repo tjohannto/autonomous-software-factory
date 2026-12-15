@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "description": "Retry budget per task type, synchronized with model routing (see ../PROXY_ARCHITECTURE.md and docs/agent-collaboration-contract.md section 7). Each ladder step names a tier and how many attempts run on it; the sum is the total attempt budget of one work package. A failed attempt is a failed gate verdict (QA or Security, one shared budget) or, for Tier L, a failed validation check. Ladders only escalate upward (L -> 3 -> 2 -> 1).",
+  "counting": {
+    "scope": "work_package",
+    "shared_gates": ["QA_GATEKEEPER", "SECURITY_GATEKEEPER"],
+    "owner": "SCRUM_MASTER",
+    "unchanged_attempt_resets_budget": false
+  },
+  "no_progress": {
+    "description": "The same failure signature (failure category plus failed criteria) this many times in a row on one ladder step ends that step early; on the last step it stops with NO_PROGRESS.",
+    "same_failure_repeats": 2
+  },
+  "inner_loop": {
+    "description": "Own test-and-fix cycles a producing agent may run inside one attempt before it hands off with a report.",
+    "max_iterations_per_attempt": 5,
+    "applies_to": ["CODE_GEN", "BUGFIX", "TEST_SDET", "BOILERPLATE"]
+  },
+  "cost_cap_usd_per_work_package": null,
+  "on_exhausted": "BLOCKED",
+  "task_types": {
+    "INTERVIEW_PO":     [{ "tier": 1, "attempts": 2 }],
+    "KICKOFF_SPLIT":    [{ "tier": 1, "attempts": 2 }],
+    "CODE_GEN":         [{ "tier": 2, "attempts": 2 }, { "tier": 1, "attempts": 2 }],
+    "BUGFIX":           [{ "tier": 2, "attempts": 2 }, { "tier": 1, "attempts": 2 }],
+    "TEST_SDET":        [{ "tier": 2, "attempts": 2 }, { "tier": 1, "attempts": 2 }],
+    "PR_FORMAT":        [{ "tier": "L", "attempts": 1 }, { "tier": 3, "attempts": 1 }, { "tier": 2, "attempts": 1 }],
+    "COMMIT_MESSAGE":   [{ "tier": "L", "attempts": 1 }, { "tier": 3, "attempts": 1 }, { "tier": 2, "attempts": 1 }],
+    "LOG_SUMMARY":      [{ "tier": "L", "attempts": 1 }, { "tier": 3, "attempts": 1 }, { "tier": 2, "attempts": 1 }],
+    "SPEC_FORMAT":      [{ "tier": "L", "attempts": 1 }, { "tier": 3, "attempts": 1 }, { "tier": 2, "attempts": 1 }],
+    "BOILERPLATE":      [{ "tier": "L", "attempts": 1 }, { "tier": 2, "attempts": 2 }, { "tier": 1, "attempts": 1 }],
+    "CONTEXT_CONDENSE": [{ "tier": "L", "attempts": 1 }, { "tier": 2, "attempts": 1 }, { "tier": 1, "attempts": 1 }]
+  }
+}

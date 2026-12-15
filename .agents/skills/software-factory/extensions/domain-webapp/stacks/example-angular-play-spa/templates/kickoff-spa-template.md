@@ -1,4 +1,4 @@
-# Kick-off: [Story Name] (example Reporting V4)
+# Kick-off: [Story Name] (Example Reporting App)
 
 ## 🎯 Goal
 [Concise 1-sentence description of feature or fix]

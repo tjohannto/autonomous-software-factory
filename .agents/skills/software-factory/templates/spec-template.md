@@ -28,3 +28,12 @@ Directly mapped to requirements — verifiable from a user perspective:
 ## 6. Verification (QA Check)
 * **Command:** [e.g., python3 -m unittest discover -s tests -v / npm test]
 * **Expected Result:** [All regression tests AND new tests pass, zero linter warnings]
+
+## 7. Security Considerations (see `security/SECURE_CODING.md`)
+> Mandatory: exactly one line, either `Yes — <trigger>` or `No — <reason>` (a reason is required for `No` too). A missing line, an empty reason or a left-over `[...]` placeholder blocks planning; it never means "not relevant".
+* **Security-relevant:** [Yes — <trigger, e.g. untrusted input, auth, personal data, new dependency> / No — <reason why no trigger applies>]
+* **Data handled:** [e.g. none / internal / confidential / personal data]
+* **Abuse cases (as testable ACs):**
+  - [ ] [e.g. unauthenticated request is rejected with 401 and no data is returned]
+  - [ ] [e.g. malformed input is rejected without stack trace or internal paths in the output]
+* **Applicable policy (filled by Scrum Master, IDs only):** [e.g. ISREQ-…, guide topic `coding/input_validation/…` — or "Policy guidance: NOT CHECKED (reason)"]

@@ -1,0 +1,35 @@
+name: Spec Validation
+
+# Validates only specs added or changed in the pull request (diff against the
+# base branch). Specs that predate the current template (specs/01-*, 02-*) are
+# not re-checked unless a PR touches them. The check is structural evidence for
+# the REVIEW gate; it never replaces Scrum Master, QA or human spec approval.
+
+on:
+  pull_request:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-specs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate changed specs
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git diff -z --name-only --diff-filter=ACMR "$BASE_SHA...HEAD" -- 'specs/*.md' > "$RUNNER_TEMP/changed-specs"
+          if [ ! -s "$RUNNER_TEMP/changed-specs" ]; then
+            echo "No added or changed specs in this pull request; nothing to validate."
+            exit 0
+          fi
+          xargs -0 python3 .agents/skills/software-factory/scripts/validate_spec.py -- < "$RUNNER_TEMP/changed-specs"

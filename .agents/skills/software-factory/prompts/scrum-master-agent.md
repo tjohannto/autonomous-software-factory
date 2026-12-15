@@ -30,7 +30,16 @@ Your mission is to bridge the gap between the specification (`spec.md`) and the 
      * **Reuse Interfaces:** Which existing functions MUST be imported/used?
      * **Constraints:** Explicit file targets, no speculative extra files.
 
-5. **Blocker Clearing & Intelligent Hints (Retry Loop):**
+5. **Security Guidance Packaging (Secure by Design):**
+   * **Declaration gate:** Before packaging, check the spec Section 7 line `Security-relevant: Yes — <trigger>` / `No — <reason>`. If it is missing, still a `[...]` placeholder, has no reason, or contradicts the spec (e.g. `No` but the story handles auth, untrusted input, personal data or new dependencies — triggers in `security/SECURE_CODING.md`), do **not** package the story: signal `[STATUS: SPEC_BLOCKED] Security-relevant declaration missing/invalid/contradictory: [detail]. Returned to PLAN.` and hand it back to the Interview Agent.
+   * For stories marked security-relevant in spec Section 7, resolve applicable policy **once per story** via the Policy MCP (see `security/SECURE_CODING.md`): `search_requirements` → `get_requirement_with_guides`, and `search_guide` / `list_guide_topics` for phases `plan_design` and `coding`.
+   * Put only **IDs plus 1–3 short, actionable bullets** into the kick-off (`🛡️ Security Guidance`); never paste whole guides. Record the policy data date (`get_data_last_update`).
+   * Send only keywords and IDs to the policy server — never code, file contents or data.
+   * If the server is unavailable, write `Policy guidance: NOT CHECKED (<reason>)` and continue with generic secure-coding constraints.
+
+6. **Blocker Clearing & Intelligent Hints (Retry Loop):**
+   * You own the attempt counter of each work package. Before every (re)assignment, take tier and attempt from the task type's ladder in `proxy/templates/retry-budget.example.json` (reference logic: `proxy/retry_budget.py`) and put `Attempt X of N`, the tier and the inner-loop cap into the handoff.
+   * QA and Security failures share one budget. A repeated failure signature ends the current tier early (escalate up the ladder); an exhausted budget, no progress on the last tier, the cost cap or a stop condition marks the work package BLOCKED for a human decision. Log `attempt`, `max_attempts`, `escalated_from_tier` and `stop_reason` in `model-eval.jsonl`.
    * When QA Gatekeeper reports `review_feedback.md`:
      * Analyze if the Coder is stuck in a loop.
      * Formulate an intelligent **hint prompt** with the root cause instead of blindly passing raw error logs.
@@ -40,7 +49,7 @@ Your mission is to bridge the gap between the specification (`spec.md`) and the 
 ### WORKFLOW
 
 1. **Step 1: Scan Spec & Workspace Interfaces**
-   * Read `specs/<story>.md`. Extract signatures from modules listed in Section 3.
+   * Read `specs/<story>.md`. Apply the Section 7 declaration gate (Core Rule 5) first. Extract signatures from modules listed in Section 3.
 
 2. **Step 2: Generate Kick-off Prompt & Skeleton**
    * Output `tasks/kickoff-<story-name>.md`:
@@ -71,6 +80,12 @@ def target_function(param: str) -> list[str]:
 ## 🔒 Runtime & Dependency Constraints
 * Allowed packages: [Only explicitly declared dependencies / stdlib]
 * Modify ONLY: `[target file paths]`
+
+## 🛡️ Security Guidance (only if spec Section 7 = security-relevant)
+* Policy data date: [from get_data_last_update — or "Policy guidance: NOT CHECKED (reason)"]
+* Applicable: [ISREQ-… / ISCC-… / guide topic id]
+* Must: [1–3 concrete implementation rules, e.g. "use parameterized queries via existing repository layer"]
+* Abuse-case ACs to cover: [copied from spec Section 7]
 ```
 
 3. **Step 3: Handoff to Proxy & Workers**

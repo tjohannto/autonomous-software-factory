@@ -16,6 +16,7 @@ A modular, evolvable Software Factory enabling software engineers to build and o
    * No arbitrary runtime package installations. Strict diff inspection rejects PRs if existing functions are duplicated or undeclared dependencies are introduced.
 5. **Economic Efficiency via LLM-Model Proxy:**
    * Three-tier routing (Tier 1: Heavyweight, Tier 2: Workhorse, Tier 3: Fast/Utility). Always starts with the most economical model and escalates only when edge cases fail.
+   * **Finite retry budget:** every task type has one escalation ladder (e.g. code: Tier 2 ×2 → Tier 1 ×2) in [`retry-budget.example.json`](.agents/skills/software-factory/proxy/templates/retry-budget.example.json). Coders cap their own fix cycles per attempt, a repeated identical failure escalates early, and an exhausted budget stops the work package for a human decision.
 6. **Vibe Coder Preview Gate (Human-in-the-Loop Release):**
    * Staging changes (`dev`) are presented as an interactive preview or CLI demo to the human Vibe Coder before any promotion to Production (`main`).
 
@@ -47,6 +48,9 @@ A modular, evolvable Software Factory enabling software engineers to build and o
                 └───────────┬───────────┘ Stage 2: GREEN Verification
                             ▼
                  [ QA Gatekeeper Agent ] ◄── (All tests turn green; Anti-Duplication & Secret check)
+                            │
+                            ▼ [PASS]
+                 [ Security Gatekeeper ] ◄── (Evidence-based security review + ISMS policy mapping)
                             │
                             ▼ [PASS]
                  [ Pull Request to dev ]
@@ -92,10 +96,11 @@ git push -u origin dev
 ```
 
 #### Step 3: Pick or Create Your Tech-Stack Profile
+The bundled stack profiles are **anonymized examples** (placeholder app and package names). Use them as a starting point:
 * If your project is an **Angular 21 + Play 3** app, activate:  
-  `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-reporting/`
+  `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-angular-play-spa/`
 * If your project is an **Apache Wicket 9 + Java 17** app, activate:  
-  `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-admin-app/`
+  `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-wicket-java-admin/`
 * **For a new stack:** Duplicate one of the stack folders, rename it, and adjust `STACK.md` with your build commands (e.g. `npm test`, `pytest`, `cargo test`) and existing utility paths for "Reuse-First".
 
 #### Step 4: Run Your First Story
@@ -164,19 +169,19 @@ The Software Factory is organized in three distinct architectural layers to elim
 [ Layer 1: domain-webapp ] (Contract-First OpenAPI, Frontend/Backend Role Decoupling)
          ▲
          │ specializes for concrete frameworks
-[ Layer 2: Concrete Tech-Stack Profiles ]
-         ├── example-reporting    (Angular 21 + Play Framework 3 + Jest)
-         └── example-admin-app (Apache Wicket 9.x + Java 17 + Tomcat + WicketTester)
+[ Layer 2: Concrete Tech-Stack Profiles (examples) ]
+         ├── example-angular-play-spa  (Angular 21 + Play Framework 3 + Jest)
+         └── example-wicket-java-admin (Apache Wicket 9.x + Java 17 + Tomcat + WicketTester)
 ```
 
-### Stack Profile 1: `example-reporting` (Modern Reactive SPA + Microservices)
-* **Location:** `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-reporting/`
+### Example Stack Profile 1: `example-angular-play-spa` (Modern Reactive SPA + Microservices)
+* **Location:** `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-angular-play-spa/`
 * **Architecture:** Angular 21 (Standalone components, Signals, Bootstrap 5) + Play Framework 3 (Java 17 / Scala 3, sbt).
 * **Test Tooling:** Jest in `/ui` (`npm test -- --watchAll=false`) and JUnit 5 via `sbt test`.
 * **Domain Guard:** Enforces reuse of `shared-export-utils.ts` (adaptive font scaling, base64 stripping, error re-throwing) and billboard.js patch management.
 
-### Stack Profile 2: `example-admin-app` (Server-Rendered Java Enterprise)
-* **Location:** `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-admin-app/`
+### Example Stack Profile 2: `example-wicket-java-admin` (Server-Rendered Java Enterprise)
+* **Location:** `.agents/skills/software-factory/extensions/domain-webapp/stacks/example-wicket-java-admin/`
 * **Architecture:** Apache Wicket 9.22.0 + Java 17 LTS + Apache Maven (WAR packaging to Apache Tomcat).
 * **Test Tooling:** `WicketTester` + JUnit under `src/test/java/` (`mvn clean install -P test`).
 * **Domain Guard:** 1:1 pairing of Java classes and HTML markup with synchronized `wicket:id` bindings; mandatory `IModel<T>` state detachment to prevent session leaks; parameterized SQL Server DAOs.
@@ -219,6 +224,24 @@ Exact menu names and defaults may change; see the GitHub Docs for the Copilot co
 
 ---
 
+## 🛡️ Secure Coding & Security Review
+
+Security is handled in two places, both described in [`security/SECURE_CODING.md`](.agents/skills/software-factory/security/SECURE_CODING.md):
+
+* **(a) While building:** the spec marks security-relevant stories and adds abuse-case ACs (Section 7); the Scrum Master packages applicable requirements and guide topics (IDs + short rules) into the kick-off; the Coding Agent follows them; the Test Engineer writes abuse-case tests.
+* **(b) In PR review:** after QA GREEN, the [Security Gatekeeper](.agents/skills/software-factory/prompts/security-agent.md) reviews the diff with code evidence, checks the kick-off guidance was implemented, maps findings to policy and blocks the merge on unresolved findings.
+* **Policy source (optional):** an MCP server such as `secure-coding-isms` (Bertelsmann ISMS + Arvato Systems Secure Coding Guide). Only IDs/keywords are sent — never code. Without it, artifacts say `Policy guidance: NOT CHECKED`.
+* **Credentials:** never in the repo — use a keychain-backed `headersHelper`, an env placeholder, a VS Code input prompt or a CI secret.
+* Results are guidance, **not a compliance approval**; risk acceptance stays a human decision.
+* **Security scope is declared, never implied:** every spec's Section 7 states `Security-relevant: Yes — <trigger>` or `No — <reason>`. A missing, placeholder or contradictory declaration returns the story to PLAN, and a `No` never exempts a diff from the QA / Security Gatekeeper trigger check.
+
+## 🚦 Deterministic Gate Checks (CI)
+
+Two stdlib-only scripts back the prompt-based gates with checks that run on every PR to `dev`. They verify that evidence exists; they never stand in for a role having run or for a human approval (see `docs/agent-collaboration-contract.md` §6).
+
+* **Spec validation** ([`spec-validation.yml`](.github/workflows/spec-validation.yml)): `.agents/skills/software-factory/scripts/validate_spec.py` checks added or changed specs against the structure of `templates/spec-template.md` — file name `NN-slug.md`, `# Spec:` title, all numbered sections, at least one acceptance-criteria checklist item, no leftover template placeholders, and exactly one valid `Security-relevant` line. Specs 01–02 predate the template and are not re-checked. Manual use: `python3 .agents/skills/software-factory/scripts/validate_spec.py specs/03-*.md`.
+* **Gate evidence** ([`factory-gates.yml`](.github/workflows/factory-gates.yml)): `.agents/skills/software-factory/scripts/check_pr_evidence.py` reads the PR body. For PRs that change `src/` or a dependency manifest, or reference a spec, it requires an existing `specs/*.md`, real RED and GREEN test evidence, a Security Gatekeeper verdict (`PASS`, `BLOCKED` fails, `NOT CHECKED (<reason>)` fails for security-relevant specs) and declared new dependencies. The markers are in `templates/pr-template.md`. Other PRs are skipped.
+
 ## 🏠 Optional: Local LLM Tier
 
 The factory can optionally use a local model (e.g. via Ollama on `127.0.0.1:11434`) as a free **Tier L** in front of Tier 3. This is a routing option, not a runtime: the repository ships only concept, config template and log schema.
@@ -229,6 +252,16 @@ The factory can optionally use a local model (e.g. via Ollama on `127.0.0.1:1143
 * **Working hypothesis:** just start with `qwen3-coder:30b`, collect experience via the log fields, swap the model if needed.
 * **Config:** `.agents/skills/software-factory/proxy/templates/routing-local.example.yaml` (localhost only, no credentials).
 * **Concept & logging:** [`PROXY_ARCHITECTURE.md`](.agents/skills/software-factory/proxy/PROXY_ARCHITECTURE.md), `model-eval-schema.json` (optional fields `runtime`, `local_latency_ms`, `escalated_from_local`, `estimated_tokens_saved`).
+
+## 🧹 Lean Review (Anti-Bloat Check)
+
+The QA Gatekeeper's Step 3 includes a lean check against bloat typical of AI-generated code (re-implemented helpers, pass-through layers, dead code, unrequested docs/tests, scope creep):
+
+* **Deterministic:** `.agents/skills/lean-review/scripts/lean-precheck.py` (stdlib only), advisory by default, blocking via `lean_gate: strict` in the profile.
+* **LLM:** the `lean-review` skill in diff mode; findings are advisory, never the sole gate verdict, and never run on Tier L.
+* **Profile:** the target repo's `.github/lean-profile.md`, else the "Lean Profile" section of the active `STACK.md`.
+
+Both files are byte-identical copies of the standalone **Lean Reviewer** pack, which stays the source of truth for the checks catalogue. Update them by re-copying from the pack (`.github/skills/lean-review/SKILL.md`, `scripts/lean-precheck.py`), never by editing here. Manual use: `/lean-review diff dev` or `python3 .agents/skills/lean-review/scripts/lean-precheck.py --base dev`.
 
 ## 📁 Repository Structure
 
@@ -241,15 +274,26 @@ The factory can optionally use a local model (e.g. via Ollama on `127.0.0.1:1143
 │   ├── copilot-instructions.md                        # Copilot coding-agent instructions for this repo
 │   ├── ISSUE_TEMPLATE/factory-change.yml              # Issue form for factory-repo changes
 │   ├── pull_request_template.md                       # PR template (summary, issue, evidence, docs)
-│   └── workflows/tests.yml                            # CI: Python 3.12 unittest suite for PRs/pushes to dev
+│   └── workflows/
+│       ├── tests.yml                                  # CI: Python 3.12 unittest suite for PRs/pushes to dev
+│       ├── spec-validation.yml                        # CI: validates added/changed specs
+│       └── factory-gates.yml                          # CI: checks PR gate evidence (RED/GREEN, security, deps)
 ├── specs/                                             # Historic user stories (specs/01-xyz.md)
 ├── logs/                                              # Evaluation & token cost logs (model-eval.jsonl)
 ├── src/                                               # Production application code
 ├── tests/                                             # Independent test suites (incl. model-eval schema check)
 └── .agents/
     └── skills/
+        ├── lean-review/                               # Vendored Lean Reviewer pack (do not edit here)
+        │   ├── SKILL.md                               # Checks catalogue R/D/P/X/C/T/S, diff/scan modes
+        │   └── scripts/lean-precheck.py               # Deterministic diff signals (QA Step 3)
         └── software-factory/
             ├── SKILL.md                               # Base skill definition
+            ├── scripts/
+            │   ├── validate_spec.py                   # Deterministic spec structure validator
+            │   └── check_pr_evidence.py               # Deterministic PR gate-evidence check
+            ├── security/
+            │   └── SECURE_CODING.md                   # Secure coding & policy (MCP) integration for build and review
             ├── templates/
             │   ├── spec-template.md                   # Lean spec template with "Code Reuse First"
             │   └── pr-template.md                     # Audited PR template (TDD, Skeletons, Previews)
@@ -259,11 +303,14 @@ The factory can optionally use a local model (e.g. via Ollama on `127.0.0.1:1143
             │   ├── coding-agent.md                    # Implementer (App code with mandatory reuse)
             │   ├── test-engineer-agent.md             # Independent SDET (Test suites & edge cases)
             │   ├── qa-agent.md                        # QA Gatekeeper (Runner, TDD Certifier, Reuse Guard)
+            │   ├── security-agent.md                  # Security Gatekeeper (PR security review & policy mapping)
             │   └── git-governance.md                  # Lifecycle, Conventional Commits & Release Rules
             ├── proxy/                                 # 💰 LLM PROXY & COST CONTROLLING
-            │   ├── PROXY_ARCHITECTURE.md              # 3-Tier routing (+ optional Tier L) & escalation concept
+            │   ├── PROXY_ARCHITECTURE.md              # 3-Tier routing (+ optional Tier L), escalation & retry budget
+            │   ├── retry_budget.py                    # Retry budget check & next-step reference logic
             │   └── templates/
             │       ├── model-eval-schema.json         # JSON schema for token costs & QA tracking
+            │       ├── retry-budget.example.json      # Escalation ladder & attempt budget per task type
             │       └── routing-local.example.yaml     # Optional local-LLM (Tier L) routing template
             └── extensions/                            # 🚀 MODULAR DOMAIN OVERLAYS (Layer 1)
                 └── domain-webapp/
@@ -273,16 +320,16 @@ The factory can optionally use a local model (e.g. via Ollama on `127.0.0.1:1143
                     ├── prompts/
                     │   ├── frontend-agent.md          # Generic UI, a11y, State, Mock APIs
                     │   └── backend-agent.md           # Generic API Compliance, Security, DB Migrations
-                    └── stacks/                        # ⚡ CONCRETE TECH-STACK PROFILES (Layer 2)
-                        ├── example-reporting/          # Angular 21 + Play Framework 3 BI Stack
+                    └── stacks/                        # ⚡ EXAMPLE TECH-STACK PROFILES (Layer 2)
+                        ├── example-angular-play-spa/  # Angular 21 + Play Framework 3 BI Stack
                         │   ├── STACK.md               # Tooling, paths, commands & reuse rules
                         │   ├── templates/
-                        │   │   └── kickoff-example-template.md
+                        │   │   └── kickoff-spa-template.md
                         │   └── prompts/
-                        │       ├── frontend-agent-example.md
-                        │       ├── test-engineer-example.md
+                        │       ├── frontend-agent-angular.md
+                        │       ├── test-engineer-spa.md
                         │       └── backend-agent-play.md
-                        └── example-admin-app/       # Apache Wicket 9.x + Java 17 + Tomcat Stack
+                        └── example-wicket-java-admin/ # Apache Wicket 9.x + Java 17 + Tomcat Stack
                             ├── STACK.md               # Wicket patterns, Maven profiles & SQL Server
                             ├── templates/
                             │   └── kickoff-admin-template.md
@@ -299,7 +346,8 @@ The factory can optionally use a local model (e.g. via Ollama on `127.0.0.1:1143
 | :--- | :--- | :--- |
 | **Interview Agent** | Product Owner, Epic Decomposer, Preview Gatekeeper | Slices stories to max. 1–3 REQs; obtains human sign-off on staging preview before `main` release. |
 | **Scrum Master Agent** | Interface Architect & Context Optimizer | **Publishes Interface Skeletons** before parallel execution; locks dependencies; keeps context <3k tokens. |
-| **LLM Proxy & Router** | Cost & Quality Optimization | Start at cheapest tier (Workhorse/Local); dynamically escalate to Tier 1 on failures. |
+| **LLM Proxy & Router** | Cost & Quality Optimization | Start at cheapest tier (Workhorse/Local); escalate along the task type's ladder within a finite retry budget. |
 | **Coding Agent** | Application code implementation | **Follow Skeleton & Reuse First:** Search workspace before creating files; never write own tests. |
 | **Test Engineer Agent** | Test suite, AC coverage, edge cases | **Target Skeleton Signatures:** Never write app code; test objectively against the spec. |
 | **QA Gatekeeper** | TDD Certifier, Test Runner, Anti-Duplication Guard | **Red-Green TDD:** Confirm tests fail on stubs first, then pass on implementation; verify zero duplicates. |
+| **Security Gatekeeper** | PR security review & policy mapping | **Evidence-based:** Report only findings with code evidence; send policy server IDs/keywords only; never a compliance approval. |

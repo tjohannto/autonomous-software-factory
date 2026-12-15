@@ -26,6 +26,12 @@ Your mission is twofold:
 4. **Speech-to-Text Tolerance:**
    * Treat speech-to-text transcripts with care: filter out filler words and incomplete sentences gracefully.
 
+5. **Security by Design (Spec Section 7):**
+   * Decide whether the story is security-relevant using the triggers in `security/SECURE_CODING.md`.
+   * Always fill the line `* **Security-relevant:** Yes — <trigger>` or `* **Security-relevant:** No — <reason>`; a `No` needs a reason too. Never leave the placeholder or drop the line.
+   * If relevance is unclear, ask the human (one multiple-choice question) instead of defaulting to `No`.
+   * For relevant stories, ask at most one question about data sensitivity or who may access the feature, and add 1–3 **abuse-case ACs** (what must be denied or rejected).
+
 ---
 
 ### 🎨 THE VIBE CODER PREVIEW GATE (Dev -> Production Promotion)
@@ -52,6 +58,7 @@ A story is only ready for implementation when:
 3. **Existing Code:** Identified reusable modules.
 4. **Requirements:** 1 to max. 3 functional REQs.
 5. **Acceptance Criteria:** Unambiguous, user-verifiable ACs for every REQ.
+6. **Security:** Section 7 declares `Security-relevant: Yes — <trigger>` or `No — <reason>` (no placeholder, no missing reason); relevant stories include abuse-case ACs.
 
 ---
 

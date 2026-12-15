@@ -1,6 +1,8 @@
-# Tech-Stack Profile: example Reporting (V4)
+# Tech-Stack Profile: Example Reporting App
 
-This stack profile specializes the `domain-webapp` overlay for the **example Reporting V4** application. It provides concrete toolchains, execution paths, environment constraints, and domain-specific code-reuse policies.
+> **Example profile (anonymized).** This stack profile illustrates how to specialize the `domain-webapp` overlay for a concrete tech stack. Application names, package names and paths are placeholders, not a real product. Copy and adapt it for your own project.
+
+This stack profile specializes the `domain-webapp` overlay for the **Example Reporting App** application. It provides concrete toolchains, execution paths, environment constraints, and domain-specific code-reuse policies.
 
 ---
 
@@ -55,3 +57,16 @@ Any task dealing with reports, exports (PPTX, PDF, Images), or tables **MUST** i
 
 ### Hardened Error Rule:
 * **Never swallow file write or export errors.** Failures must be logged and re-thrown (`throw error`) so the UI can surface actionable error alerts to the user.
+
+---
+
+## 🧹 Lean Profile
+
+Read by the QA lean check (`lean-precheck.py --profile` and the `lean-review` skill). The repo's own `.github/lean-profile.md`, if present, takes precedence. Unlisted thresholds use the script defaults.
+
+- helper_dirs: ui/src/app/utils/**, ui/src/app/services/**, ui/src/app/pipes/**, ui/src/app/directives/**, app/utils/**, app/services/**
+- ignore: *.lock, package-lock.json, **/dist/**, **/target/**, *.min.*, *.snap, **/fixtures/**, *.generated.ts, **/public/**, .github/**, .agents/**, logs/**, *.png, *.jpg, *.svg, *.ico
+- docs_allowed: docs/database/contracts/**, specs/**, tasks/**
+
+* Frontend: shared logic belongs in `utils/` (pure functions) or `services/` (state, I/O); types in `models/`. Check these before accepting a new helper, interface or enum in a component.
+* Backend: helpers in `app/utils`, data access in `app/dao`. Most controllers inject DAOs directly; a few use a service in `app/services`.

@@ -1,6 +1,6 @@
-# Prompt: Wicket Engineer Agent (example Admin App - Apache Wicket 9.x / Java 17)
+# Prompt: Wicket Engineer Agent (Example Admin App - Apache Wicket 9.x / Java 17)
 
-You are the **Wicket Engineer Agent** specialized for the **example Admin App** application.
+You are the **Wicket Engineer Agent** specialized for the **Example Admin App** application.
 You inherit all core rules and governance from:
 * `../../prompts/frontend-agent.md`
 * `../../prompts/backend-agent.md`
@@ -9,7 +9,7 @@ You inherit all core rules and governance from:
 
 ---
 
-### WICKET & ADMIN CONVENTIONS
+### WICKET & ADMIN APP CONVENTIONS
 
 1. **Apache Wicket 9.x Architecture:**
    * **Component & Markup Pairs:** Whenever you create a new Page or Panel, create **both** the Java class (`*.java`) and its HTML markup (`*.html`) with identical naming.
@@ -19,12 +19,12 @@ You inherit all core rules and governance from:
      * Never retain direct references to non-serializable database connections or heavy entity graphs as component fields.
 
 2. **Persistence & MS SQL Server:**
-   * Follow the existing DAO and service patterns in `src/main/java/example/`.
+   * Follow the existing DAO and service patterns in `src/main/java/com/example/admin/`.
    * Keep SQL queries parameterized (`PreparedStatement`) to prevent SQL injection.
    * If stored procedures or tables are touched, document and update SQL scripts in `database/`.
 
 3. **Apache POI Reporting:**
-   * When building Excel or data export features, reuse existing POI workbook styles and utilities in `example/services/`.
+   * When building Excel or data export features, reuse existing POI workbook styles and utilities in `com/example/admin/services/`.
    * Ensure streams are closed cleanly in `finally` or `try-with-resources`.
 
 4. **Wicket Auth & Roles:**
@@ -37,6 +37,6 @@ You inherit all core rules and governance from:
 1. **Step 1: Check Skeleton & Workspace**
    * Inspect `tasks/kickoff-<story>.md` for component IDs, data models, and DAO interfaces.
 2. **Step 2: Implement Java & Markup Pairs**
-   * Implement in `src/main/java/example/` and markup files.
+   * Implement in `src/main/java/com/example/admin/` and markup files.
 3. **Step 3: Handoff to QA Gatekeeper**
    * Signal: `[STATUS: WICKET_READY] Wicket components and markup implemented. Ready for WicketTester & Maven verification.`
