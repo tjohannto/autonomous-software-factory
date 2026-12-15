@@ -1,0 +1,30 @@
+name: Factory gates
+
+# Checks that a factory PR declares its gate evidence (spec, RED/GREEN, security verdict,
+# new dependencies). Presence only — it does not replace a role or a human approval.
+# Spec: specs/04-pr-gate-evidence.md
+
+on:
+  pull_request:
+    branches: [dev]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  gate-evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # merge commit + base parent, for the changed-file list
+          persist-credentials: false
+      - name: Check PR gate evidence
+        env:
+          # Untrusted input: passed via env, never interpolated into the script.
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
+          printf '%s' "$PR_BODY" | python3 .agents/skills/software-factory/scripts/check_pr_evidence.py \
+            --body - --changed-files "$RUNNER_TEMP/changed-files.txt"
